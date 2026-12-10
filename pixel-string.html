@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights JavaScript Widget - Pixel String</title>
+    <meta name="description" content="A string of lights in LED dots, drawn with the CheerLights Pixel font, lit in the current CheerLights color, or in the recent colors with ?history." />
+
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #121416; cursor: pointer; }
+      canvas { display: block; }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="panel"></canvas>
+    <script src="assets/js/cheerlights-pixel.js"></script>
+    <script>
+      // The string of lights from the CheerLights Pixel font (U+E002, which joins into one wire), laid across an LED
+      // panel, one string per line, as many lines as fit. Every bulb shows the current color and twinkles; a new
+      // color runs down the string bulb by bulb. With ?history, each bulb is one of the recent colors, newest first,
+      // and a new color slides the string along to make room for it.
+      const CL = window.CheerLightsPixel;
+      const HISTORY = new URLSearchParams(location.search).has('history');
+      const STRING = 0xE002, WIRE = '#59616A';
+      const setTitle = CL.clickable();
+
+      let glyph = null;               // the stringlights glyph's columns
+      let layout = null;              // pitch, lines, bulbs per line, where everything sits
+      let colors = [];                // HISTORY: the recent colors, newest first; otherwise unused
+      let current = null;             // the current color's name
+      const bulbs = [];               // per bulb: { from, to, at } for the change, and a twinkle phase
+      let shift = null;               // HISTORY: a slide in progress, { at }
+
+      const { ctx, size } = CL.panel(document.getElementById('panel'), () => { layout = null; });
+
+      function lay(w, h) {
+        // At least six bulbs across; lines of 8 rows, one dark dot of margin all round.
+        const pitch = Math.max(4, Math.min(h / 10, w / (7 * 6 + 2)));
+        const cols = Math.floor(w / pitch), rows = Math.floor(h / pitch);
+        const perLine = Math.max(1, Math.floor((cols - 2) / 7));
+        const lines = Math.max(1, Math.floor((rows - 2) / 8));
+        // Centered on what is drawn: each line uses rows 0 to 5 of its 8, so the block is (lines * 8 - 2) rows tall.
+        const x0 = (w - cols * pitch) / 2 + pitch / 2, y0 = (h - (lines * 8 - 2) * pitch) / 2 + pitch / 2;
+        const first = Math.floor((cols - perLine * 7) / 2);     // the column where the bulbs start
+        return { pitch, cols, rows, perLine, lines, x0, y0, first, r: pitch * 0.38 };
+      }
+
+      function bulbState(i) {
+        if (!bulbs[i]) bulbs[i] = { from: null, to: null, at: -1, phase: Math.random() * Math.PI * 2, speed: 0.6 + Math.random() * 0.8 };
+        return bulbs[i];
+      }
+
+      // The color a bulb shows at time t, and how bright: a change lands with a short bright pop.
+      function bulbLook(i, t, name) {
+        const b = bulbState(i);
+        const still = CL.reducedMotion();
+        let color = CL.LIT[name], level = still ? 1 : 0.84 + 0.16 * Math.sin(t * b.speed + b.phase);
+        if (!HISTORY && b.to) {
+          if (t < b.at) color = CL.LIT[b.from] || color;
+          else {
+            color = CL.LIT[b.to];
+            const k = Math.min(1, (t - b.at) / 0.35);
+            if (!still && k < 1) { color = CL.mix('#FFFFFF', color, 0.45 + 0.55 * k); level = 1; }
+          }
+        }
+        return { color, level };
+      }
+
+      function draw(t) {
+        const { w, h } = size;
+        if (!layout) layout = lay(w, h);
+        const L = layout, p = L.pitch;
+        ctx.fillStyle = '#121416';
+        ctx.fillRect(0, 0, w, h);
+        // The slide, in whole LED columns, as a real panel steps.
+        const slide = shift ? Math.min(7, Math.floor((t - shift.at) / 0.07)) : 0;
+        if (shift && slide >= 7) { colors.unshift(shift.name); shift = null; }
+        const offset = shift ? slide : 0;
+        for (let line = 0; line < L.lines; line++) {
+          for (let row = 0; row < 8; row++) {
+            for (let col = 0; col < L.cols; col++) {
+              const x = L.x0 + col * p, y = L.y0 + (line * 8 + row) * p;
+              let lit = false, color = WIRE, level = 1, halo = false;
+              const inString = col >= L.first && col < L.first + L.perLine * 7;
+              if (row === 0) lit = true;                                   // the wire runs the whole width
+              if (inString && glyph) {
+                // Which bulb this column shows. During a slide the whole string has moved `offset` columns right:
+                // bulb j of the new list ([the new color, ...colors]) sits at slot j - 1 plus the offset, so the
+                // new color enters on the left and each line's last bulb enters the next line.
+                const c = col - L.first - offset;
+                const gx = ((c % 7) + 7) % 7;
+                const bit = (glyph[gx] >> row) & 1;
+                if (row > 0 && bit) {
+                  const slot = Math.floor(c / 7);
+                  let index = line * L.perLine + slot, name = current;
+                  if (HISTORY) name = shift ? (index + 1 === 0 ? shift.name : colors[index]) : colors[index];
+                  if (name) { const look = bulbLook(index, t, name); color = look.color; level = look.level; lit = true; halo = true; }
+                }
+              }
+              if (!lit) { CL.led(ctx, x, y, L.r, WIRE, 0); continue; }
+              if (halo) CL.led(ctx, x, y, L.r, color, level);
+              else { ctx.fillStyle = WIRE; ctx.beginPath(); ctx.arc(x, y, L.r, 0, Math.PI * 2); ctx.fill(); }
+            }
+          }
+        }
+        requestAnimationFrame((ms) => draw(ms / 1000));
+      }
+
+      function onColor(name) {
+        setTitle(name);
+        const t = performance.now() / 1000;
+        if (HISTORY) {
+          if (colors[0] === name || (shift && shift.name === name)) return;
+          if (CL.reducedMotion() || !layout) colors.unshift(name);
+          else shift = { name, at: t };
+          return;
+        }
+        if (current && current !== name && !CL.reducedMotion()) {
+          // The new color runs down the string, bulb by bulb, in reading order.
+          const count = (layout ? layout.lines * layout.perLine : 40);
+          for (let i = 0; i < count; i++) Object.assign(bulbState(i), { from: current, to: name, at: t + i * 0.07 });
+        } else {
+          bulbs.forEach((b) => Object.assign(b, { from: null, to: null }));
+        }
+        current = name;
+      }
+
+      (async () => {
+        const font = await CL.font();
+        glyph = font.glyphs.get(STRING).columns;
+        if (HISTORY) colors = await CL.recent(100).catch(() => []);
+        CL.live(onColor);
+        requestAnimationFrame((ms) => draw(ms / 1000));
+      })();
+    </script>
+  </body>
+</html>

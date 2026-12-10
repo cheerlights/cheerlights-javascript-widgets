@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights JavaScript Widget - Fireflies</title>
+    <meta name="description" content="Fireflies glowing in the current CheerLights color at dusk." />
+
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0D1618; cursor: pointer; }
+      canvas { display: block; }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="panel"></canvas>
+    <script src="assets/js/cheerlights-pixel.js"></script>
+    <script>
+      // Fireflies drifting over a dusk meadow, each glowing in the current CheerLights color on its own slow rhythm.
+      // A new color is taken up one firefly at a time, as each next lights. With reduced motion they hold still.
+      const CL = window.CheerLightsPixel;
+      const setTitle = CL.clickable();
+      const flies = [];
+      let current = null;
+
+      const { ctx, size } = CL.panel(document.getElementById('panel'), (c, w, h) => populate(w, h));
+
+      function populate(w, h) {
+        const want = Math.max(8, Math.min(60, Math.round((w * h) / 9000)));
+        while (flies.length < want) {
+          flies.push({
+            x: Math.random(), y: 0.15 + Math.random() * 0.8,                // where it drifts around, as a share of the size
+            ax: 0.03 + Math.random() * 0.05, ay: 0.02 + Math.random() * 0.04,
+            fx: 0.05 + Math.random() * 0.08, fy: 0.04 + Math.random() * 0.07, px: Math.random() * 6.3, py: Math.random() * 6.3,
+            period: 3.5 + Math.random() * 4.5, phase: Math.random() * 10,  // a glow every few seconds, never in step
+            size: 0.6 + Math.random() * 0.7, color: null, next: null,
+          });
+        }
+        flies.length = want;
+      }
+
+      // Brightness through one cycle: a soft rise, a short hold, a slow fade, then dark for the rest of the period.
+      function glowAt(f, t) {
+        const u = ((t + f.phase) % f.period) / f.period;
+        if (u < 0.12) return u / 0.12;
+        if (u < 0.22) return 1;
+        if (u < 0.5) return 1 - (u - 0.22) / 0.28;
+        return 0;
+      }
+
+      function draw(now) {
+        const t = now / 1000, { w, h } = size;
+        const still = CL.reducedMotion();
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#0B1320'); sky.addColorStop(0.65, '#10201F'); sky.addColorStop(1, '#152A1E');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+        const unit = Math.min(w, h);
+        for (const f of flies) {
+          const x = (f.x + (still ? 0 : f.ax * Math.sin(t * f.fx * 6.283 + f.px))) * w;
+          const y = (f.y + (still ? 0 : f.ay * Math.sin(t * f.fy * 6.283 + f.py))) * h;
+          let level = still ? 0.8 : glowAt(f, t);
+          // A firefly takes up a new color while it is dark, so no glow changes color midway.
+          if (f.next && (level === 0 || still)) { f.color = f.next; f.next = null; }
+          const color = CL.LIT[f.color || current];
+          const r = unit * 0.012 * f.size;
+          // The glow, then the body: dim when dark, bright when lit.
+          if (level > 0) {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r * 7);
+            g.addColorStop(0, color + 'CC'); g.addColorStop(0.3, color + '44'); g.addColorStop(1, color + '00');
+            ctx.globalAlpha = level;
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r * 7, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 0.35 + 0.65 * level;
+          ctx.fillStyle = level > 0 ? CL.mix(color, '#FFFFFF', 0.35 * level) : '#2B3A33';
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      CL.live((name) => {
+        setTitle(name);
+        const first = !current;
+        for (const f of flies) { if (first) f.color = name; else f.next = name; }
+        current = name;
+        if (first) requestAnimationFrame(draw);
+      });
+    </script>
+  </body>
+</html>

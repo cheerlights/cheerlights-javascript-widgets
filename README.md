@@ -46,6 +46,23 @@ This widget displays a 7-segment digital clock with a background color that chan
 
 > [Digital Clock CheerLights Widget](https://widgets.cheerlights.com/clock.html)
 
+## Pixel String
+This widget draws a string of lights in LED dots with the [CheerLights Pixel font](https://cheerlights.github.io/pixel-font/), lit in the current CheerLights color. The bulbs twinkle, and a new color runs down the string bulb by bulb. Add `?history` to light each bulb in one of the recent colors, newest first; a new color slides the string along.
+
+> [Pixel String CheerLights Widget](https://widgets.cheerlights.com/pixel-string.html), and with the recent colors: [pixel-string.html?history](https://widgets.cheerlights.com/pixel-string.html?history)
+
+## Pixel Marquee
+This widget is an LED sign that scrolls "CheerLights is Red" in the CheerLights Pixel font, lit in the current color. Set your own words with `?text=`, where `{color}` becomes the color's name, for example `?text=Merry%20Christmas%20in%20{color}`.
+
+> [Pixel Marquee CheerLights Widget](https://widgets.cheerlights.com/marquee.html)
+
+## Fireflies
+This widget shows fireflies at dusk, each glowing in the current CheerLights color on its own slow rhythm.
+
+> [Fireflies CheerLights Widget](https://widgets.cheerlights.com/fireflies.html)
+
+The Pixel String, Pixel Marquee, and Fireflies widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
+
 ## Embed CheerLights Widgets on a Home Assistant Dashboard
 
 To embed CheerLights widgets on a Home Assistant dashboard, follow these steps:

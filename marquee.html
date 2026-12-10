@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights JavaScript Widget - Pixel Marquee</title>
+    <meta name="description" content="An LED sign that scrolls the current CheerLights color in the CheerLights Pixel font. Set your own words with ?text=, where {color} is the color's name." />
+
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #121416; cursor: pointer; }
+      canvas { display: block; }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="panel"></canvas>
+    <script src="assets/js/cheerlights-pixel.js"></script>
+    <script>
+      // An LED sign: the message scrolls right to left a whole column at a time, as a real matrix steps. Each pass of
+      // the message is lit in the color it names; when the color changes, the words already on the sign scroll off in
+      // the old color, finishing the name it shows, and the new color's message follows straight after.
+      // ?text=Merry%20Christmas%20in%20{color} sets the words; {color} becomes the color's name.
+      const CL = window.CheerLightsPixel;
+      const TEXT = new URLSearchParams(location.search).get('text') || '\uE005 CheerLights is {color}';
+      const GAP = '   \uE002\uE002\uE002   ';     // a little string of lights between passes
+      const SPEED = 14;                           // columns a second
+      const setTitle = CL.clickable();
+
+      let font = null, current = null;
+      // The tape: columns of pixels still to show and the color of each; start is the tape's first column's number.
+      let bits = [], tint = [], start = 0, base = null, cols = 0;
+      let passEnds = [];                          // where each pass of the message ends, in tape column numbers
+
+      const { ctx, size } = CL.panel(document.getElementById('panel'));
+
+      const message = (name) => TEXT.replace(/\{color\}/g, CL.displayName(name)) + GAP;
+      function append(name) {
+        const more = CL.columns(font, message(name));
+        bits.push(...more);
+        tint.push(...more.map(() => name));
+        passEnds.push(start + bits.length);
+      }
+      const position = (t) => Math.floor((t - base) * SPEED);   // the tape's column at the sign's left edge
+
+      function draw(now) {
+        const t = now / 1000;
+        const { w, h } = size;
+        const pitch = Math.max(4, Math.min(h / 10, w / 32));
+        cols = Math.floor(w / pitch);
+        const r = pitch * 0.38;
+        const x0 = (w - cols * pitch) / 2 + pitch / 2, y0 = (h - 8 * pitch) / 2 + pitch / 2;
+        ctx.fillStyle = '#121416';
+        ctx.fillRect(0, 0, w, h);
+
+        let shownBits, shownTint;
+        if (CL.reducedMotion()) {
+          // Still: the message once, centered if it fits, from its start if not.
+          let one = CL.columns(font, message(current).trimEnd());
+          if (one.length > cols) one = CL.columns(font, '\uE005 ' + CL.displayName(current));   // too long to sit still: the bulb and the name
+          const pad = Math.max(0, Math.floor((cols - one.length) / 2));
+          shownBits = new Array(pad).fill(0).concat(one).slice(0, cols);
+          shownTint = shownBits.map(() => current);
+        } else {
+          if (base === null) { base = t; bits = new Array(cols).fill(0); tint = bits.map(() => current); }   // the words enter from the right
+          const pos = position(t);
+          // Keep a screen's worth of tape ahead, adding a pass of the message when it runs short.
+          while (bits.length - (pos - start) < cols + 1) append(current);
+          const drop = pos - start - 400;
+          if (drop > 0) { bits.splice(0, drop); tint.splice(0, drop); start += drop; passEnds = passEnds.filter((e) => e > start); }
+          shownBits = bits.slice(pos - start, pos - start + cols);
+          shownTint = tint.slice(pos - start, pos - start + cols);
+        }
+
+        for (let col = 0; col < cols; col++) {
+          const b = shownBits[col] || 0, color = CL.LIT[shownTint[col] || current];
+          for (let row = 0; row < 8; row++) CL.led(ctx, x0 + col * pitch, y0 + row * pitch, r, color, (b >> row) & 1 ? 1 : 0);
+        }
+        requestAnimationFrame(draw);
+      }
+
+      function onColor(name) {
+        setTitle(name);
+        const first = !current;
+        if (!first && name !== current && base !== null) {
+          // Keep the pass that reaches the sign's right edge, so its color name finishes, drop the old color's
+          // passes after it, and follow with the new color's message.
+          const edge = position(performance.now() / 1000) + cols;
+          const end = passEnds.find((e) => e >= edge);
+          if (end !== undefined) {
+            bits.length = end - start; tint.length = bits.length;
+            passEnds = passEnds.filter((e) => e <= end);
+          }
+          append(name);
+        }
+        current = name;
+        if (first) requestAnimationFrame(draw);
+      }
+
+
+      (async () => {
+        font = await CL.font();
+        CL.live(onColor);
+      })();
+    </script>
+  </body>
+</html>

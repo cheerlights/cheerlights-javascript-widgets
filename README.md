@@ -63,6 +63,11 @@ This widget shows fireflies at dusk, each glowing in the current CheerLights col
 
 The Pixel String, Pixel Marquee, and Fireflies widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
 
+## Color Mixer
+A color mixer for learning how light mixes. Drag the red, green, and blue sliders from 0 to 255, and the three lights add up to the color. The eleven CheerLights colors are presets, so tapping one shows its three numbers. Start on another CheerLights color with `?color=`, for example `?color=pink`. It fits a frame 520 px tall, and the [Learn page](https://cheerlights.com/learn/) shows it.
+
+> [CheerLights Color Mixer](https://widgets.cheerlights.com/mixer.html)
+
 ## Embed CheerLights Widgets on a Home Assistant Dashboard
 
 To embed CheerLights widgets on a Home Assistant dashboard, follow these steps:

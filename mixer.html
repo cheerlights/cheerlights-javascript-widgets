@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights Color Mixer</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+      /* A color mixer for learning how light mixes: three lights, red, green, and blue, from 0 to 255 each, and the
+         eleven CheerLights colors as presets. Made for an iframe on cheerlights.com/learn, about 600 px tall. */
+      :root {
+        --ink: #16181B; --muted: #4A5260; --ground: #EEF2F7; --card: #FCFDFE; --blue: #2F62F0; --blue-tint: #DCE6FF;
+        --dark: #0D0F12;
+        font-family: "Source Sans 3", system-ui, sans-serif;
+        color: var(--ink);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--ground); }
+      body { padding: 16px; }
+      .mixer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "lights controls" "presets presets"; gap: 16px 20px; align-items: stretch; }
+      .mixer > * { min-width: 0; }
+      .lights { grid-area: lights; }
+      .controls { grid-area: controls; }
+      .presets { grid-area: presets; }
+      .lights { position: relative; background: var(--dark); border-radius: 18px; border: 3px solid var(--ink); min-height: 390px; overflow: hidden; }
+      .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .lights circle { mix-blend-mode: screen; }
+      .controls { display: flex; flex-direction: column; gap: 14px; }
+      .result { display: flex; align-items: center; gap: 16px; background: var(--card); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 16px; }
+      .result svg { width: 46px; height: 80px; flex: none; }
+      .result .hex { font: 700 28px/1.1 Consolas, "Cascadia Mono", monospace; letter-spacing: 0.01em; }
+      .result .name { font-size: 18px; color: var(--muted); margin-top: 2px; }
+      .result .name strong { color: var(--ink); }
+      .channel { display: grid; grid-template-columns: 64px 1fr 92px; align-items: center; gap: 12px; }
+      .channel label { font-weight: 700; font-size: 19px; }
+      .channel output { font: 18px/1 Consolas, "Cascadia Mono", monospace; text-align: right; }
+      .channel output span { color: var(--muted); }
+      input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; margin: 0; cursor: pointer; }
+      input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; border: 2px solid var(--ink); background: linear-gradient(90deg, #000, var(--c)); }
+      input[type=range]::-moz-range-track { height: 10px; border-radius: 7px; border: 2px solid var(--ink); background: linear-gradient(90deg, #000, var(--c)); }
+      input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
+      input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); }
+      input[type=range]:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 8px; }
+      .presets h2 { font-size: 17px; font-weight: 700; margin: 4px 0 8px; }
+      .presets ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+      .presets button { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 10px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 15px/1.1 Consolas, "Cascadia Mono", monospace; cursor: pointer; }
+      .presets button i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+      .presets button:hover { background: var(--blue-tint); }
+      .presets button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      .presets button[aria-pressed=true] { background: var(--blue-tint); border: 3px solid var(--blue); padding: 4px 6px; font-weight: 700; }
+      @media (max-width: 560px) {
+        body { padding: 10px; }
+        .mixer { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lights" "controls" "presets"; gap: 10px; }
+        .lights { min-height: 130px; }
+        .result { padding: 8px 12px; gap: 12px; }
+        .result svg { width: 34px; height: 60px; }
+        .result .hex { font-size: 22px; }
+        .result .name { font-size: 16px; }
+        .channel { grid-template-columns: 52px 1fr 76px; gap: 8px; }
+        .channel label { font-size: 17px; }
+        .channel output { font-size: 15px; }
+        .presets ul { gap: 5px; }
+        .presets button { font-size: 13px; padding: 3px 6px; gap: 5px; }
+        .presets button[aria-pressed=true] { padding: 2px 5px; }
+        .presets h2 { font-size: 15px; margin: 0 0 6px; }
+        .controls { gap: 8px; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="mixer">
+      <div class="lights" aria-hidden="true">
+        <svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet">
+          <g fill="none" stroke="#3A404C" stroke-width="2"><circle cx="150" cy="112" r="82" /><circle cx="108" cy="184" r="82" /><circle cx="192" cy="184" r="82" /></g>
+          <circle id="r" cx="150" cy="112" r="82" />
+          <circle id="g" cx="108" cy="184" r="82" />
+          <circle id="b" cx="192" cy="184" r="82" />
+        </svg>
+      </div>
+
+      <div class="controls">
+        <div class="result" aria-live="polite">
+          <svg viewBox="35.73 21.23 36.55 65.5" aria-hidden="true">
+            <rect x="47.85" y="23.23" width="12.3" height="11.27" rx="2.05" fill="#16181B" />
+            <path id="glass" d="M54,32.45 C73.47,42.7 72.45,75.5 54,82.67 C35.55,75.5 34.53,42.7 54,32.45 Z" stroke="#16181B" stroke-width="3.6" />
+            <path d="M44.57,50.9 A2.87,7.38 0 1 1 50.31,50.9 A2.87,7.38 0 1 1 44.57,50.9 Z" fill="#FFFFFF" fill-opacity="0.45" />
+          </svg>
+          <div>
+            <div class="hex" id="hex">#ffa500</div>
+            <div class="name" id="name"></div>
+          </div>
+        </div>
+
+        <div class="channel">
+          <label for="in-r">Red</label>
+          <input id="in-r" type="range" min="0" max="255" step="1" style="--c:#ff0000">
+          <output for="in-r" id="out-r"></output>
+        </div>
+        <div class="channel">
+          <label for="in-g">Green</label>
+          <input id="in-g" type="range" min="0" max="255" step="1" style="--c:#00ff00">
+          <output for="in-g" id="out-g"></output>
+        </div>
+        <div class="channel">
+          <label for="in-b">Blue</label>
+          <input id="in-b" type="range" min="0" max="255" step="1" style="--c:#0000ff">
+          <output for="in-b" id="out-b"></output>
+        </div>
+
+      </div>
+
+      <div class="presets">
+        <h2>The eleven CheerLights colors</h2>
+        <ul id="presets"></ul>
+      </div>
+    </div>
+
+    <script>
+      // The CheerLights palette, the same names and HEX values the feeds send (cheerlights-spec colors.json).
+      const PALETTE = [
+        ['red', '#ff0000'], ['green', '#008000'], ['blue', '#0000ff'], ['cyan', '#00ffff'], ['white', '#ffffff'], ['oldlace', '#fdf5e6'],
+        ['purple', '#800080'], ['magenta', '#ff00ff'], ['yellow', '#ffff00'], ['orange', '#ffa500'], ['pink', '#ffc0cb'],
+      ];
+      const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const hex2 = (n) => n.toString(16).padStart(2, '0');
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      const inputs = ['r', 'g', 'b'].map((c) => document.getElementById('in-' + c));
+      const outs = ['r', 'g', 'b'].map((c) => document.getElementById('out-' + c));
+      const circles = ['r', 'g', 'b'].map((c) => document.getElementById(c));
+      const glass = document.getElementById('glass');
+      const hexEl = document.getElementById('hex'), nameEl = document.getElementById('name');
+      const list = document.getElementById('presets');
+      const buttons = PALETTE.map(([name, hex]) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = `<i style="background:${hex}"></i>${name}`;
+        b.setAttribute('aria-label', `${name}, ${hex}`);
+        b.addEventListener('click', () => glide(rgbOf(hex)));
+        li.append(b); list.append(li);
+        return [name, hex, b];
+      });
+
+      // Draw the current values: each light at its own brightness, mixed by adding (screen), and the result.
+      function draw() {
+        const [r, g, b] = inputs.map((i) => +i.value);
+        circles[0].setAttribute('fill', `rgb(${r},0,0)`);
+        circles[1].setAttribute('fill', `rgb(0,${g},0)`);
+        circles[2].setAttribute('fill', `rgb(0,0,${b})`);
+        const hex = '#' + hex2(r) + hex2(g) + hex2(b);
+        glass.setAttribute('fill', hex);
+        hexEl.textContent = hex;
+        [r, g, b].forEach((v, i) => { outs[i].innerHTML = `${v} <span>${hex2(v)}</span>`; inputs[i].setAttribute('aria-valuetext', `${v} of 255`); });
+        // Name it when it is one of the eleven; otherwise say which one it is closest to.
+        let best = null, dist = Infinity;
+        for (const [name, phex, btn] of buttons) {
+          const [pr, pg, pb] = rgbOf(phex);
+          const d = (pr - r) ** 2 + (pg - g) ** 2 + (pb - b) ** 2;
+          btn.setAttribute('aria-pressed', d === 0 ? 'true' : 'false');
+          if (d < dist) { dist = d; best = name; }
+        }
+        nameEl.innerHTML = dist === 0 ? `CheerLights <strong>${best}</strong>` : `closest CheerLights color: <strong>${best}</strong>`;
+      }
+
+      // Move the sliders to a preset, over a short time unless the reader asked for less motion.
+      let anim = null;
+      function glide(to) {
+        cancelAnimationFrame(anim);
+        const from = inputs.map((i) => +i.value);
+        if (reduce.matches) { to.forEach((v, i) => { inputs[i].value = v; }); draw(); return; }
+        const t0 = performance.now(), dur = 450;
+        const step = (now) => {
+          const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 3;
+          to.forEach((v, i) => { inputs[i].value = Math.round(from[i] + (v - from[i]) * e); });
+          draw();
+          if (t < 1) anim = requestAnimationFrame(step);
+        };
+        anim = requestAnimationFrame(step);
+      }
+
+      inputs.forEach((i) => i.addEventListener('input', () => { cancelAnimationFrame(anim); draw(); }));
+      // Start on orange, the example the Learn page uses; ?color=<name> starts on another CheerLights color.
+      const start = PALETTE.find(([n]) => n === new URLSearchParams(location.search).get('color')) || PALETTE[9];
+      rgbOf(start[1]).forEach((v, i) => { inputs[i].value = v; });
+      draw();
+    </script>
+  </body>
+</html>

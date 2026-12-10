@@ -32,7 +32,7 @@
   </head>
 
   <body>
-    <img src="/assets/images/cheerlights-bulb-logo.svg" alt="CheerLights Logo" id="center-logo">
+    <img src="/assets/images/cheerlights-logo-widget.svg" alt="CheerLights Logo" id="center-logo">
 
     <script src="https://cdn.jsdelivr.net/gh/cheerlights/cheerlights-javascript@1.0.0/cheerlights.js"></script>
 
@@ -66,7 +66,7 @@
             const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
             const light = luminance > 0.179;
             document.getElementById('center-logo').src =
-                light ? '/assets/images/cheerlights-bulb-logo.svg' : '/assets/images/cheerlights-bulb-logo-dark.svg';
+                light ? '/assets/images/cheerlights-logo-widget.svg' : '/assets/images/cheerlights-logo-widget-white.svg';
         }
 
         document.body.addEventListener('click', () => {

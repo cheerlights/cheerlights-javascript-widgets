@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights Right Now</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+      /* The CheerLights color right now: a bulb in the current color, its name and HEX value, how long ago it changed,
+         and the colors before it. It changes the moment anyone sets a new color, from CheerLights Live.
+         Made for an iframe on cheerlights.com/control, about 260 px tall (330 px on a phone). */
+      :root { --ink: #16181B; --muted: #4A5260; --ground: #EEF2F7; --card: #FCFDFE;
+        font-family: "Source Sans 3", system-ui, sans-serif; color: var(--ink); }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--ground); }
+      body { padding: 16px; }
+      .now { display: flex; align-items: center; gap: 28px; }
+      .bulb { width: 112px; height: 200px; flex: none; }
+      .bulb #glass { transition: fill 0.6s ease-out; }
+      .label { font-size: 18px; color: var(--muted); margin: 0; }
+      .name { font-size: 54px; font-weight: 700; line-height: 1; margin: 4px 0 6px; letter-spacing: -0.01em; }
+      .hex { font: 20px Consolas, "Cascadia Mono", monospace; color: var(--muted); }
+      .since { font-size: 18px; margin: 10px 0 0; }
+      .before { margin-top: 18px; }
+      .before p { margin: 0 0 6px; font-size: 16px; color: var(--muted); }
+      .before ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+      .before li { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--ink); }
+      @media (max-width: 560px) {
+        body { padding: 12px; }
+        .now { gap: 18px; align-items: flex-start; }
+        .bulb { width: 70px; height: 125px; }
+        .name { font-size: 38px; }
+        .hex { font-size: 17px; }
+        .since, .label { font-size: 16px; }
+        .before li { width: 18px; height: 18px; }
+      }
+      @media (prefers-reduced-motion: reduce) { .bulb #glass { transition: none; } }
+    </style>
+  </head>
+
+  <body>
+    <div class="now">
+      <svg class="bulb" viewBox="35.73 21.23 36.55 65.5" aria-hidden="true">
+        <rect x="47.85" y="23.23" width="12.3" height="11.27" rx="2.05" fill="#16181B" />
+        <path id="glass" d="M54,32.45 C73.47,42.7 72.45,75.5 54,82.67 C35.55,75.5 34.53,42.7 54,32.45 Z" fill="#C9D2DC" stroke="#16181B" stroke-width="2.6" />
+        <path d="M44.57,50.9 A2.87,7.38 0 1 1 50.31,50.9 A2.87,7.38 0 1 1 44.57,50.9 Z" fill="#FFFFFF" fill-opacity="0.45" />
+      </svg>
+      <div>
+        <p class="label">The CheerLights color right now</p>
+        <div class="name" id="name" aria-live="polite">&nbsp;</div>
+        <div class="hex" id="hex">&nbsp;</div>
+        <p class="since" id="since">&nbsp;</p>
+        <div class="before">
+          <p>Before that, newest first</p>
+          <ol id="before"></ol>
+        </div>
+      </div>
+    </div>
+
+    <script src="assets/js/cheerlights-pixel.js"></script>
+    <script>
+      const CL = window.CheerLightsPixel;
+      // The feed's HEX value for each name (the CheerLights palette); the bulb shows the lit color from cheerlights-pixel.js.
+      const HEX = { red: '#ff0000', green: '#008000', blue: '#0000ff', cyan: '#00ffff', white: '#ffffff', oldlace: '#fdf5e6',
+        purple: '#800080', magenta: '#ff00ff', yellow: '#ffff00', orange: '#ffa500', pink: '#ffc0cb' };
+      const LAST = 'https://api.thingspeak.com/channels/1417/feeds.json?results=11';
+      let current = null, changedAt = null, history = [];
+
+      function ago(ms) {
+        const s = Math.max(0, Math.round(ms / 1000));
+        if (s < 10) return 'Changed just now';
+        if (s < 60) return `Changed ${s} seconds ago`;
+        const m = Math.round(s / 60);
+        if (m < 60) return `Changed ${m} minute${m === 1 ? '' : 's'} ago`;
+        const h = Math.round(m / 60);
+        return `Changed ${h} hour${h === 1 ? '' : 's'} ago`;
+      }
+      function show() {
+        if (!current) return;
+        document.getElementById('glass').setAttribute('fill', CL.LIT[current]);
+        document.getElementById('name').textContent = CL.displayName(current);
+        document.getElementById('hex').textContent = HEX[current];
+        document.getElementById('since').textContent = changedAt ? ago(Date.now() - changedAt) : '';
+        const ol = document.getElementById('before');
+        ol.replaceChildren(...history.slice(0, 10).map((name) => {
+          const li = document.createElement('li');
+          li.style.background = CL.LIT[name];
+          li.title = name;
+          li.setAttribute('aria-label', name);
+          return li;
+        }));
+      }
+      // The feed's last entries give the colors before this one and when this one was set.
+      async function load() {
+        try {
+          const data = await (await fetch(LAST)).json();
+          const feeds = data.feeds.filter((f) => HEX[String(f.field1 || '').trim().toLowerCase()]).reverse();
+          if (!feeds.length) return;
+          const names = feeds.map((f) => String(f.field1).trim().toLowerCase());
+          // CheerLights Live may have answered first, or the color may have changed while this loaded: line the
+          // history up with the color on show, whichever arrived first.
+          if (!current) current = names[0];
+          const at = names.indexOf(current);
+          if (at >= 0) {
+            changedAt = Date.parse(feeds[at].created_at);
+            history = names.slice(at + 1);
+          } else {
+            history = names;
+          }
+          show();
+        } catch (e) {
+          console.error('The CheerLights feed did not answer', e);
+        }
+      }
+      load();
+      // A new color from CheerLights Live: the old one moves into the row before it.
+      // Its first message is the color now, not a change; the feed above says when that one was set.
+      let first = true;
+      CL.live((name) => {
+        const wasFirst = first;
+        first = false;
+        if (name === current) return;
+        if (current) history.unshift(current);
+        current = name;
+        changedAt = wasFirst ? null : Date.now();
+        if (wasFirst) load(); else show();
+      });
+      setInterval(show, 15000);
+    </script>
+  </body>
+</html>

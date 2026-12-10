@@ -73,6 +73,11 @@ An 8 by 8 LED matrix, like the Waveshare ESP32-S3-Matrix running the [CheerLight
 
 > [CheerLights LED Matrix](https://widgets.cheerlights.com/matrix.html)
 
+## Right Now
+The CheerLights color right now: a bulb in the current color, its name and HEX value, how long ago it changed, and the colors before it, newest first. It changes the moment anyone sets a new color, from CheerLights Live. It fits a frame 260 px tall, 340 px on a phone, and the [Change the Color page](https://cheerlights.com/control/) shows it.
+
+> [CheerLights Right Now](https://widgets.cheerlights.com/now.html)
+
 ## Embed CheerLights Widgets on a Home Assistant Dashboard
 
 To embed CheerLights widgets on a Home Assistant dashboard, follow these steps:

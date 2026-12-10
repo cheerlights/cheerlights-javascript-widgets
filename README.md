@@ -68,6 +68,11 @@ A color mixer for learning how light mixes. Drag the red, green, and blue slider
 
 > [CheerLights Color Mixer](https://widgets.cheerlights.com/mixer.html)
 
+## LED Matrix
+An 8 by 8 LED matrix, like the Waveshare ESP32-S3-Matrix running the [CheerLights firmware](https://github.com/cheerlights/cheerlights-firmware), with the firmware's own effects (Solid, Breathe, Sparkle, Ripple, Rainbow) and scrolling words in the CheerLights Pixel font. It starts on the current color, and LED numbers show the wiring order in rows or zigzag (serpentine). Options: `?effect=ripple`, `?color=green`, `?text=off` or `?text=<words>`, `?board` for the board alone, and `?cell=<px>` for the LED size. It fits a frame 420 px tall, 720 px on a phone, and the [Build page](https://cheerlights.com/build/) shows it.
+
+> [CheerLights LED Matrix](https://widgets.cheerlights.com/matrix.html)
+
 ## Embed CheerLights Widgets on a Home Assistant Dashboard
 
 To embed CheerLights widgets on a Home Assistant dashboard, follow these steps:

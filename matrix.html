@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <title>CheerLights Matrix</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+      /* An 8 by 8 LED matrix, like the Waveshare ESP32-S3-Matrix running the CheerLights firmware: the firmware's
+         effects (the same math, from lib/profile/profile.cpp), scrolling text in the CheerLights Pixel font (the same
+         timing and letter color, from lib/text/text.cpp), and the LED numbers in rows or zigzag wiring.
+         Made for an iframe on cheerlights.com/build: about 400 px tall on a wide screen, 640 px on a phone. */
+      :root { --ink: #16181B; --muted: #4A5260; --ground: #EEF2F7; --card: #FCFDFE; --blue: #2F62F0; --blue-tint: #DCE6FF;
+        font-family: "Source Sans 3", system-ui, sans-serif; color: var(--ink); }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--ground); }
+      body { padding: 16px; }
+      .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: start; }
+      .board { background: #1B2A22; border: 3px solid var(--ink); border-radius: 18px; padding: 18px; width: max-content; }
+      canvas { display: block; }
+      .board p { margin: 10px 0 0; color: #C9D2DC; font-size: 15px; }
+      .controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+      fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+      legend { font-weight: 700; font-size: 17px; margin-bottom: 6px; padding: 0; }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; }
+      button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 16px/1.2 inherit; font-family: inherit; cursor: pointer; }
+      button.color { font: 14px/1.1 Consolas, "Cascadia Mono", monospace; padding: 4px 7px; }
+      button i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
+      button:hover { background: var(--blue-tint); }
+      button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      button[aria-pressed=true] { background: var(--blue-tint); border: 3px solid var(--blue); padding: 4px 9px; font-weight: 700; }
+      button.color[aria-pressed=true] { padding: 3px 6px; }
+      .text { display: flex; gap: 8px; align-items: center; }
+      .text input[type=text] { flex: 1; min-width: 0; font: 17px/1.2 inherit; font-family: inherit; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); }
+      .note { font-size: 15px; color: var(--muted); margin: 0; }
+      @media (max-width: 600px) {
+        body { padding: 10px; }
+        .wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .board { padding: 10px; margin: 0 auto; }
+        .board p { margin-top: 6px; font-size: 13px; }
+        .note { font-size: 13px; }
+        .controls { gap: 7px; }
+        .text input[type=text] { font-size: 15px; padding: 4px 8px; }
+        legend { font-size: 15px; margin-bottom: 4px; }
+        button { font-size: 14px; padding: 4px 8px; }
+        button[aria-pressed=true] { padding: 3px 7px; }
+        button.color { font-size: 12px; padding: 3px 5px; }
+        button.color[aria-pressed=true] { padding: 2px 4px; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="wrap">
+      <div class="board">
+        <canvas id="matrix" role="img" aria-label="An 8 by 8 LED matrix"></canvas>
+        <p id="status">64 LEDs, 8 by 8</p>
+      </div>
+      <div class="controls">
+        <fieldset>
+          <legend>Effect</legend>
+          <div class="row" id="effects"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Color</legend>
+          <div class="row" id="colors"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Text</legend>
+          <div class="text">
+            <input id="words" type="text" maxlength="64" value="CheerLights" aria-label="Words to scroll">
+            <button type="button" id="text-on" aria-pressed="true">Scroll</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Wiring</legend>
+          <div class="row">
+            <button type="button" id="numbers" aria-pressed="false">LED numbers</button>
+            <button type="button" id="rows" aria-pressed="true">Rows</button>
+            <button type="button" id="zigzag" aria-pressed="false">Zigzag</button>
+          </div>
+        </fieldset>
+        <p class="note" id="note"></p>
+      </div>
+    </div>
+
+    <script src="assets/js/cheerlights-pixel.js"></script>
+    <script>
+      const CL = window.CheerLightsPixel;
+      const N = 8;
+      const NAMES = ['red', 'green', 'blue', 'cyan', 'white', 'oldlace', 'purple', 'magenta', 'yellow', 'orange', 'pink'];
+      // What the firmware sends to the LEDs for each color (LED_PALETTE in lib/profile/profile.cpp); used only to
+      // pick the letters' color the way the firmware does. The screen shows the lit colors from cheerlights-pixel.js.
+      const LED = { red: [255, 0, 0], green: [0, 255, 0], blue: [0, 0, 255], cyan: [0, 255, 255], white: [255, 255, 255], oldlace: [255, 144, 64],
+        purple: [96, 0, 192], magenta: [255, 0, 255], yellow: [255, 192, 0], orange: [255, 64, 0], pink: [255, 36, 84] };
+      const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+      const state = { effect: 'Solid', color: 'red', text: true, words: 'CheerLights', numbers: false, zigzag: false, live: true };
+      let strip = [];          // the words as columns of pixels
+      let font = null;
+      let start = performance.now();
+      let textStart = performance.now();
+
+      // ---- The firmware's math --------------------------------------------------------------------------------
+      const SPEED = 128;                                                    // the default
+      const periodMs = (s) => 6000 - (s - 1) * (5400 / 254);
+      const phase = (ms) => (ms % periodMs(SPEED)) / periodMs(SPEED);
+      function scatter(x, y) {
+        let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0;
+        h = (h ^ (h >>> 13)) >>> 0;
+        h = Math.imul(h, 0x5bd1e995) >>> 0;
+        h = (h ^ (h >>> 15)) >>> 0;
+        return (h & 0xffff) / 65536;
+      }
+      function hue(deg) {
+        const h = ((((deg % 360) + 360) % 360) / 60), x = 1 - Math.abs((h % 2) - 1);
+        const [r, g, b] = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(h) % 6];
+        return [r * 255, g * 255, b * 255];
+      }
+      // The level (0 to 1) of an LED for an effect, or a color of its own for Rainbow.
+      function effectPixel(effect, ms, x, y) {
+        const t = phase(ms);
+        if (effect === 'Breathe') return 0.15 + 0.85 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t));
+        if (effect === 'Sparkle') { const p = (t + scatter(x, y)) % 1; return p < 0.12 ? 1 - (p / 0.12) * 0.75 : 0.25; }
+        if (effect === 'Ripple') { const c = (N - 1) / 2, d = Math.hypot(x - c, y - c); return 0.1 + 0.9 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (d / 4 - t))); }
+        if (effect === 'Rainbow') return hue((x + y) * (360 / (N + N)) + t * 360);
+        return 1;
+      }
+      // Text: comes in at the right, goes out at the left, then one grid's width of plain color (textLit).
+      const columnsPerSecond = (s) => 4 + Math.floor(((s - 1) * 20 + 127) / 254);
+      function textLit(ms, x, y) {
+        if (!strip.length) return false;
+        const cycle = N * 2 + strip.length;
+        const moved = Math.floor((ms * columnsPerSecond(SPEED)) / 1000);
+        const at = (moved % cycle) + x - N;
+        return at >= 0 && at < strip.length && ((strip[at] >> y) & 1) === 1;
+      }
+      const lightness = ([r, g, b]) => (2126 * r + 7152 * g + 722 * b) / 2550;
+
+      // ---- Drawing --------------------------------------------------------------------------------------------
+      const canvas = document.getElementById('matrix');
+      const ctx = canvas.getContext('2d');
+      let cell = 34;
+      function size() {
+        const fixedCell = +new URLSearchParams(location.search).get('cell');   // ?cell=<px> sets the LED size
+        cell = fixedCell >= 10 && fixedCell <= 80 ? fixedCell : innerWidth <= 600 ? Math.min(26, Math.floor((innerWidth - 60) / N)) : 34;
+        const px = cell * N, dpr = devicePixelRatio || 1;
+        canvas.width = px * dpr; canvas.height = px * dpr;
+        canvas.style.width = canvas.style.height = px + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      // The LED number at (x, y): rows run left to right; zigzag rows alternate direction.
+      const index = (x, y) => y * N + (state.zigzag && y % 2 ? N - 1 - x : x);
+      // still: one frame at a set time (reduced motion, or a recording that steps through time with drawAt).
+      let still = null;
+      function frame(now) {
+        const fixed = still !== null ? still : reduce.matches ? 0 : null;
+        const ms = fixed !== null ? fixed : now - start;
+        const tms = still !== null ? still : reduce.matches ? (N + 1) * 1000 / columnsPerSecond(SPEED) : now - textStart;
+        const base = rgb(CL.LIT[state.color]);
+        const ink = lightness(LED[state.color]) >= 500 || state.effect === 'Rainbow' ? [0, 0, 0] : [255, 255, 255];
+        ctx.fillStyle = '#1B2A22';
+        ctx.fillRect(0, 0, cell * N, cell * N);
+        ctx.font = `${Math.round(cell * 0.36)}px Consolas, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          let c;
+          if (state.text && textLit(tms, x, y)) c = ink;
+          else {
+            const e = effectPixel(state.effect, ms, x, y);
+            c = Array.isArray(e) ? e : base.map((v) => v * e);
+          }
+          const pad = cell * 0.14, s = cell - pad * 2;
+          ctx.fillStyle = `rgb(${c.map(Math.round).join(',')})`;
+          ctx.beginPath(); ctx.roundRect(x * cell + pad, y * cell + pad, s, s, cell * 0.16); ctx.fill();
+          ctx.strokeStyle = '#0B0F0D'; ctx.lineWidth = 1.5; ctx.stroke();
+          if (state.numbers) {
+            const light = lightness(c) > 300;
+            ctx.fillStyle = light ? '#16181B' : '#FFFFFF';
+            ctx.fillText(index(x, y), x * cell + cell / 2, y * cell + cell / 2 + 1);
+          }
+        }
+        if (state.numbers) {
+          // The data path: LED 0 to 63, row by row, in the chosen wiring.
+          ctx.strokeStyle = 'rgba(76,125,255,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([2, 5]);
+          ctx.beginPath();
+          for (let i = 0; i < N * N; i++) {
+            const y = Math.floor(i / N), k = i % N, x = state.zigzag && y % 2 ? N - 1 - k : k;
+            const px = x * cell + cell / 2, py = y * cell + cell * 0.82;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (!reduce.matches && still === null) requestAnimationFrame(frame);
+      }
+
+      // ---- Controls -------------------------------------------------------------------------------------------
+      const pressed = (group, on) => group.forEach((b) => b.setAttribute('aria-pressed', b === on ? 'true' : 'false'));
+      const effectButtons = ['Solid', 'Breathe', 'Sparkle', 'Ripple', 'Rainbow'].map((name) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+        b.addEventListener('click', () => { state.effect = name; pressed(effectButtons, b); redraw(); });
+        document.getElementById('effects').append(b); return b;
+      });
+      pressed(effectButtons, effectButtons[0]);
+      const colorButtons = NAMES.map((name) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'color';
+        b.innerHTML = `<i style="background:${CL.LIT[name]}"></i>${name}`;
+        b.addEventListener('click', () => { state.color = name; state.live = false; pressed(colorButtons, b); note(); redraw(); });
+        document.getElementById('colors').append(b); return b;
+      });
+      const setColor = (name) => { state.color = name; pressed(colorButtons, colorButtons[NAMES.indexOf(name)]); };
+      setColor('red');
+
+      const words = document.getElementById('words'), textOn = document.getElementById('text-on');
+      const build = () => { strip = font ? CL.columns(font, words.value) : []; textStart = performance.now(); redraw(); };
+      words.addEventListener('input', () => { state.words = words.value; build(); });
+      textOn.addEventListener('click', () => { state.text = !state.text; textOn.setAttribute('aria-pressed', String(state.text)); redraw(); });
+
+      const numbers = document.getElementById('numbers'), rows = document.getElementById('rows'), zigzag = document.getElementById('zigzag');
+      numbers.addEventListener('click', () => { state.numbers = !state.numbers; numbers.setAttribute('aria-pressed', String(state.numbers)); redraw(); });
+      rows.addEventListener('click', () => { state.zigzag = false; pressed([rows, zigzag], rows); state.numbers = true; numbers.setAttribute('aria-pressed', 'true'); redraw(); });
+      zigzag.addEventListener('click', () => { state.zigzag = true; pressed([rows, zigzag], zigzag); state.numbers = true; numbers.setAttribute('aria-pressed', 'true'); redraw(); });
+
+      function note() {
+        document.getElementById('note').textContent = state.live
+          ? `Showing the current CheerLights color, ${CL.displayName(state.color)}. It changes when anyone sets a new one.`
+          : 'Tap a color, or reload to follow the CheerLights color again.';
+        document.getElementById('status').textContent = `64 LEDs, 8 by 8, ${state.color}`;
+      }
+      // With reduced motion, one still frame is drawn after each change.
+      const redraw = () => { if (reduce.matches) frame(performance.now()); };
+
+      // URL options: ?effect=Ripple, ?color=green (stays on that color), ?text=off or ?text=<words>, and ?board for
+      // the board alone, with no controls.
+      const q = new URLSearchParams(location.search);
+      const qEffect = effectButtons.find((b) => b.textContent.toLowerCase() === (q.get('effect') || '').toLowerCase());
+      if (qEffect) { state.effect = qEffect.textContent; pressed(effectButtons, qEffect); }
+      if (NAMES.includes(q.get('color'))) { setColor(q.get('color')); state.live = false; }
+      if (q.get('text') === 'off') { state.text = false; textOn.setAttribute('aria-pressed', 'false'); }
+      else if (q.get('text')) { words.value = q.get('text').slice(0, 64); }
+      if (q.has('board')) {
+        document.querySelector('.controls').hidden = true;
+        document.querySelector('.board p').hidden = true;
+        document.body.style.padding = '0';
+        document.querySelector('.wrap').style.display = 'block';
+      }
+
+      size();
+      addEventListener('resize', () => { size(); redraw(); });
+      note();
+      // For recordings: ?frames stops the clock, and drawAt(ms) draws the board at that moment.
+      if (q.has('frames')) { still = 0; window.drawAt = (ms) => { still = ms; frame(0); }; window.textCycleMs = () => ((N * 2 + strip.length) * 1000) / columnsPerSecond(SPEED); window.effectCycleMs = periodMs(SPEED); }
+      requestAnimationFrame(frame);
+      CL.font().then((f) => { font = f; build(); }).catch((e) => console.error('The CheerLights Pixel font did not load', e));
+      // Start on the current CheerLights color, and follow it until a color is tapped.
+      CL.live((name) => { if (state.live && NAMES.includes(name)) { setColor(name); note(); redraw(); } });
+    </script>
+  </body>
+</html>

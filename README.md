@@ -61,7 +61,42 @@ This widget shows fireflies at dusk, each glowing in the current CheerLights col
 
 > [Fireflies CheerLights Widget](https://widgets.cheerlights.com/fireflies.html)
 
-The Pixel String, Pixel Marquee, and Fireflies widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
+## Holiday Village
+This widget draws a snowy village at night in flat shapes.
+Snow falls and a train crosses the hills.
+Every light in town shows the current CheerLights color.
+A new color arrives at the radio tower on the hill.
+It then starts at the tree in the square and runs outward, house by house.
+With `?history`, the tree shows the current color and each house farther out shows the color before it.
+
+The town is a CheerLights town.
+A radio parts store has televisions tuned to the color.
+A cinema has a sign that names the color.
+One building has windows that are an 8 by 8 pixel display.
+The town also has a lo-fi cafe, a bookshop, a makerspace, and a town hall with a clock that shows the visitor's own time.
+The CheerLights bulb is the monument on the square.
+The signs are set in the [CheerLights Pixel font](https://cheerlights.github.io/pixel-font/).
+Each home has its own display: bulbs on the roof, icicle lights, a candle in each window, a symbol in LEDs on the gable, lights in the bushes, or colored light washing up the wall.
+Each display runs one effect: steady, twinkle, breathe, sparkle, or a ripple along the string.
+
+The town fills any frame.
+A wide, short frame works as a page header (it fits a banner 96 px tall).
+A wider frame shows more of the street.
+The picture holds still when the system asks for reduced motion.
+Options: `?history`, `?color=green` to hold one color, and `?zoom=1.3` to draw the town larger.
+
+To put the village in a page without an iframe, give an element a height and mount it:
+
+```html
+<div id="town" style="height: 220px"></div>
+<script src="https://widgets.cheerlights.com/assets/js/cheerlights-pixel.js"></script>
+<script src="https://widgets.cheerlights.com/assets/js/cheerlights-village.js"></script>
+<script>CheerLightsVillage.mount(document.getElementById('town'));</script>
+```
+
+> [Holiday Village CheerLights Widget](https://widgets.cheerlights.com/village.html), and with the recent colors: [village.html?history](https://widgets.cheerlights.com/village.html?history)
+
+The Pixel String, Pixel Marquee, Fireflies, and Holiday Village widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
 
 ## Color Mixer
 A color mixer for learning how light mixes. Drag the red, green, and blue sliders from 0 to 255, and the three lights add up to the color. The eleven CheerLights colors are presets, so tapping one shows its three numbers. Start on another CheerLights color with `?color=`, for example `?color=pink`. It fits a frame 520 px tall, and the [Learn page](https://cheerlights.com/learn/) shows it.

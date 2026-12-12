@@ -28,6 +28,7 @@
       canvas { display: block; }
       .board p { margin: 10px 0 0; color: #C9D2DC; font-size: 15px; }
       .controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+      [hidden] { display: none !important; }
       fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
       legend { font-weight: 700; font-size: 17px; margin-bottom: 6px; padding: 0; }
       .row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -152,7 +153,10 @@
       let cell = 34;
       function size() {
         const fixedCell = +new URLSearchParams(location.search).get('cell');   // ?cell=<px> sets the LED size
-        cell = fixedCell >= 10 && fixedCell <= 80 ? fixedCell : innerWidth <= 600 ? Math.min(26, Math.floor((innerWidth - 60) / N)) : 34;
+        // ?board on its own: the LEDs grow or shrink so the whole board fits the frame, its padding and border included.
+        const boardOnly = new URLSearchParams(location.search).has("board");
+        const fit = Math.floor((Math.min(innerWidth, innerHeight) - 2 * ((innerWidth <= 600 ? 10 : 18) + 3)) / N);
+        cell = fixedCell >= 10 && fixedCell <= 80 ? fixedCell : boardOnly ? Math.max(4, Math.min(80, fit)) : innerWidth <= 600 ? Math.min(26, Math.floor((innerWidth - 60) / N)) : 34;
         const px = cell * N, dpr = devicePixelRatio || 1;
         canvas.width = px * dpr; canvas.height = px * dpr;
         canvas.style.width = canvas.style.height = px + 'px';
@@ -252,6 +256,7 @@
         document.querySelector('.board p').hidden = true;
         document.body.style.padding = '0';
         document.querySelector('.wrap').style.display = 'block';
+        Object.assign(document.body.style, { margin: '0', minHeight: '100vh', display: 'grid', placeItems: 'center' });
       }
 
       size();

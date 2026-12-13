@@ -23,14 +23,15 @@
         color: var(--ink);
       }
       * { box-sizing: border-box; }
-      html, body { margin: 0; background: var(--ground); }
+      /* The mixer fills its frame, whatever size it is: the lights take the height the controls and presets leave. */
+      html, body { margin: 0; height: 100%; background: var(--ground); }
       body { padding: 16px; }
-      .mixer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "lights controls" "presets presets"; gap: 16px 20px; align-items: stretch; }
+      .mixer { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: 1fr auto; grid-template-areas: "lights controls" "presets presets"; gap: 16px 20px; align-items: stretch; }
       .mixer > * { min-width: 0; }
       .lights { grid-area: lights; }
       .controls { grid-area: controls; }
       .presets { grid-area: presets; }
-      .lights { position: relative; background: var(--dark); border-radius: 18px; border: 3px solid var(--ink); min-height: 390px; overflow: hidden; }
+      .lights { position: relative; background: var(--dark); border-radius: 18px; border: 3px solid var(--ink); min-height: 160px; overflow: hidden; }
       .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; }
       .lights circle { mix-blend-mode: screen; }
       .controls { display: flex; flex-direction: column; gap: 14px; }
@@ -58,8 +59,8 @@
       .presets button[aria-pressed=true] { background: var(--blue-tint); border: 3px solid var(--blue); padding: 4px 6px; font-weight: 700; }
       @media (max-width: 560px) {
         body { padding: 10px; }
-        .mixer { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lights" "controls" "presets"; gap: 10px; }
-        .lights { min-height: 130px; }
+        .mixer { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; grid-template-areas: "lights" "controls" "presets"; gap: 10px; }
+        .lights { min-height: 90px; }
         .result { padding: 8px 12px; gap: 12px; }
         .result svg { width: 34px; height: 60px; }
         .result .hex { font-size: 22px; }

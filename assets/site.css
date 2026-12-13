@@ -1,0 +1,161 @@
+/* widgets.cheerlights.com: every widget, live, with its embed code. The same look as cheerlights.github.io and
+   install.cheerlights.com: the live CheerLights color as the first screen, set in CheerLights Pixel. */
+
+/* CheerLights Pixel is drawn on an 8-pixel grid: sizes are multiples of 8px so every font pixel lands whole. */
+@font-face {
+  font-family: "CheerLights Pixel";
+  src: url("https://cdn.jsdelivr.net/gh/cheerlights/cheerlights-pixel-font@v1.2.0/dist/fonts/CheerLightsPixel-Regular.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  --ground: #14161c;
+  --surface: #1d2029;
+  --raised: #262a35;
+  --ink: #f3f1e8;
+  --muted: #b4b1a6;
+  --line: #2c303b;
+  --live: #3a3d47;       /* the live CheerLights color, set by site.js */
+  --live-ink: #f3f1e8;   /* tinted near-black or near-white, whichever reads better on --live */
+  --pixel: "CheerLights Pixel", ui-monospace, monospace;
+  --text: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --edge: max(32px, calc((100% - 1040px) / 2 + 32px));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--ground); color: var(--ink); scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.55 var(--text); }
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.pixel { font-family: var(--pixel); -webkit-font-smoothing: none; font-smooth: never; font-weight: normal; letter-spacing: 0; }
+code { font-family: var(--mono); font-size: 15px; }
+
+/* The live field: the first screen is the color itself. */
+.field {
+  background: var(--live);
+  color: var(--live-ink);
+  padding: 24px var(--edge) 48px;
+  transition: background-color 700ms var(--ease), color 700ms var(--ease);
+}
+.field header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.brand { font-size: 24px; line-height: 32px; text-decoration: none; }
+.hero { padding: 80px 0 0; }
+.hero h1 { margin: 0 0 24px; font-size: 80px; line-height: 80px; text-wrap: balance; }
+.lead { margin: 0 0 16px; max-width: 44ch; font-size: 24px; line-height: 1.4; text-wrap: balance; }
+.now { margin: 0; font-size: 18px; }
+.now strong { font-weight: 600; }
+.now .hex { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* The village: the town runs the full width, right under the color. */
+.band { padding: 0; background: #0e1016; }
+.town { height: 240px; overflow: hidden; }
+.band-caption {
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px 48px;
+  padding: 32px var(--edge) 40px; border-bottom: 1px solid var(--line);
+}
+.band-caption h2 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 600; }
+.band-caption p { margin: 0; }
+.band-caption .controls { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+main { max-width: 1040px; margin: 0 auto; padding: 0 32px; }
+section { padding: 112px 0 0; }
+h2 { margin: 0 0 8px; font-size: 32px; line-height: 40px; }
+.intro { margin: 0 0 32px; color: var(--muted); }
+h3 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; text-wrap: balance; }
+p { margin: 0 0 16px; max-width: 64ch; text-wrap: pretty; }
+
+/* The gallery: each widget live in a frame the shape of its embed code, then what it is and how to take it. */
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px; }
+.widget { display: flex; flex-direction: column; min-width: 0; scroll-margin-top: 24px; }
+.widget > p { color: var(--muted); }
+.preview { position: relative; aspect-ratio: 600 / 375; margin: 0 0 16px; background: var(--surface); overflow: hidden; }
+.preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+/* With site.js the widget runs at its embed size and is scaled to the frame, so it shows what the embed shows. */
+.preview.scaled iframe { width: var(--w); height: var(--h); transform: scale(var(--k)); transform-origin: 0 0; }
+.preview.tall { aspect-ratio: 640 / 520; margin: 0; }
+.widget .actions { margin-top: auto; }
+
+/* The mixer takes a row: it is a tool with sliders, not a picture. */
+.widget.wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px 48px; align-items: start; }
+.wide-text p { color: var(--muted); }
+
+/* Options: square toggles, one tone step from the page. */
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.options button {
+  font: 600 14px/20px var(--text); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); padding: 8px 14px; cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.options button:hover { border-color: var(--muted); }
+.options button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.options button:active { transform: translateY(1px); }
+.words { display: block; width: 100%; font-weight: 600; font-size: 14px; }
+.words input {
+  display: block; width: 100%; margin-top: 6px; padding: 10px 12px;
+  font: 15px/1.4 var(--text); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+}
+.words input:hover { border-color: var(--muted); }
+.note { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.band-caption .note { margin: 0; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.copy, .copy-code {
+  font: 600 14px/20px var(--text); color: var(--ink); background: var(--ground);
+  border: 2px solid var(--ink); padding: 8px 14px; cursor: pointer; min-width: 152px;
+  transition: background-color 150ms, color 150ms;
+}
+.copy:hover, .copy-code:hover { background: var(--ink); color: var(--ground); }
+.copy:active, .copy-code:active { transform: translateY(1px); }
+
+/* Put one on your page. */
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+.ways .span { grid-column: 1 / -1; }
+.ways h3 { font-size: 18px; line-height: 26px; }
+.ways h3 + p + h3, .ways p + h3 { margin-top: 24px; }
+.code { display: flex; align-items: flex-start; gap: 16px; padding: 12px 12px 12px 20px; background: var(--surface); }
+.code pre { flex: 1; min-width: 0; margin: 0; padding: 6px 0; font: 15px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.code pre code { font-size: inherit; }
+.code .copy-code { order: 2; flex: none; min-width: 72px; background: var(--ground); border-width: 1px; border-color: var(--line); }
+.code .copy-code:hover { background: var(--ground); color: var(--ink); border-color: var(--muted); }
+
+/* Change the color: a field of its own. */
+.change { margin-top: 112px; padding: 48px var(--edge); background: var(--surface); }
+.change h2 { margin-bottom: 16px; }
+.change p { margin: 0; }
+
+footer { max-width: 1040px; margin: 0 auto; padding: 96px 32px 48px; }
+footer .pixel { font-size: 48px; line-height: 56px; display: block; margin-bottom: 16px; white-space: nowrap; overflow: hidden; }
+footer p { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .hero h1 { font-size: 56px; line-height: 64px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .band-caption, .widget.wide { grid-template-columns: minmax(0, 1fr); }
+  .ways { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  :root { --edge: 16px; }
+  .field { padding: 16px 16px 32px; }
+  .hero { padding-top: 48px; }
+  .hero h1 { font-size: 40px; line-height: 48px; }
+  .lead { font-size: 20px; }
+  .town { height: 176px; }
+  .band-caption { padding: 24px 16px 32px; }
+  main, footer { padding-left: 16px; padding-right: 16px; }
+  section { padding-top: 80px; }
+  h2 { font-size: 24px; line-height: 32px; }
+  .gallery { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .code { padding-left: 16px; }
+  .code pre { font-size: 14px; }
+  .change { margin-top: 80px; padding: 40px 16px; }
+  footer .pixel { font-size: 32px; line-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .field { transition: none; }
+}

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CheerLights Widgets</title>
+  <meta name="description" content="Live CheerLights widgets for a web page or a Home Assistant dashboard: a holiday village, snow, fireflies, an LED marquee, an LED matrix, the color right now, and more. Copy the embed code and paste it in.">
+  <link rel="canonical" href="https://widgets.cheerlights.com/">
+  <meta property="og:title" content="CheerLights Widgets">
+  <meta property="og:description" content="The live CheerLights color for your web page or dashboard.">
+  <meta property="og:url" content="https://widgets.cheerlights.com/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="https://cdn.jsdelivr.net/gh/cheerlights/cheerlights-pixel-font@v1.2.0/dist/fonts/CheerLightsPixel-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/live-share.js"></script>
+</head>
+<body>
+  <div class="field">
+    <header>
+      <a class="brand pixel" href="https://cheerlights.com/">CheerLights</a>
+      <a href="https://install.cheerlights.com/">Set up a light</a>
+    </header>
+    <div class="hero">
+      <h1 class="pixel">CheerLights Widgets</h1>
+      <p class="lead">The live CheerLights color for your web page or dashboard. Pick a widget, copy its code, and paste it in.</p>
+      <p class="now" id="now" aria-live="polite">Finding the color right now&hellip;</p>
+    </div>
+  </div>
+
+  <section class="band widget" id="village" data-path="village.html" data-w="900" data-h="240" data-title="CheerLights Holiday Village" aria-labelledby="village-name">
+    <div class="town" id="town"></div>
+    <div class="band-caption">
+      <div>
+        <h2 id="village-name" class="name">Holiday Village</h2>
+        <p>A snowy town at night where every light shows the current color. A new color reaches the radio tower first, then runs out from the tree, house by house.</p>
+      </div>
+      <div class="controls">
+        <div class="options" role="group" aria-label="Holiday Village options">
+          <button type="button" aria-pressed="false" data-flag="history" aria-describedby="village-history" hidden>Recent colors</button>
+        </div>
+        <p class="note" id="village-history" hidden>Recent colors: the tree shows the current color, and each house farther out shows the color before it.</p>
+        <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/village.html">Open the village</a></div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section aria-labelledby="scenes">
+      <h2 id="scenes" class="pixel">Scenes</h2>
+      <p class="intro">Moving pictures in the current color, for the background of a page or a whole screen.</p>
+      <div class="gallery">
+        <article class="widget" id="snow" data-path="snow.html" data-title="CheerLights Snow">
+          <div class="preview"><iframe src="/snow.html" title="Snow, live" loading="lazy"></iframe></div>
+          <h3 class="name">Snow</h3>
+          <p>Snowflakes falling on the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/snow.html">Open</a></div>
+        </article>
+        <article class="widget" id="leaves" data-path="leaves.html" data-title="CheerLights Leaves">
+          <div class="preview"><iframe src="/leaves.html" title="Leaves, live" loading="lazy"></iframe></div>
+          <h3 class="name">Leaves</h3>
+          <p>Autumn leaves falling across the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/leaves.html">Open</a></div>
+        </article>
+        <article class="widget" id="lanterns" data-path="lanterns.html" data-title="CheerLights Lanterns">
+          <div class="preview"><iframe src="/lanterns.html" title="Lanterns, live" loading="lazy"></iframe></div>
+          <h3 class="name">Lanterns</h3>
+          <p>A string of paper lanterns on the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/lanterns.html">Open</a></div>
+        </article>
+        <article class="widget" id="fireflies" data-path="fireflies.html" data-title="CheerLights Fireflies">
+          <div class="preview"><iframe src="/fireflies.html" title="Fireflies, live" loading="lazy"></iframe></div>
+          <h3 class="name">Fireflies</h3>
+          <p>Fireflies at dusk, each glowing in the current color on its own slow rhythm.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/fireflies.html">Open</a></div>
+        </article>
+        <article class="widget" id="aurora" data-path="aurora.html" data-title="CheerLights Aurora">
+          <div class="preview"><iframe src="/aurora.html" title="Aurora, live" loading="lazy"></iframe></div>
+          <h3 class="name">Aurora</h3>
+          <p>An aurora drifting in the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/aurora.html">Open</a></div>
+        </article>
+        <article class="widget" id="particle" data-path="particle.html" data-title="CheerLights Particle">
+          <div class="preview"><iframe src="/particle.html" title="Particle, live" loading="lazy"></iframe></div>
+          <h3 class="name">Particle</h3>
+          <p>Dots in the current color that scatter when your mouse moves over them.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/particle.html">Open</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="lights">
+      <h2 id="lights" class="pixel">Lights and Signs</h2>
+      <p class="intro">LED strings, signs, and matrices, drawn in the CheerLights Pixel font.</p>
+      <div class="gallery">
+        <article class="widget" id="pixel-string" data-path="pixel-string.html" data-title="CheerLights Pixel String">
+          <div class="preview"><iframe src="/pixel-string.html" title="Pixel String, live" loading="lazy"></iframe></div>
+          <h3 class="name">Pixel String</h3>
+          <p>A string of LED bulbs. A new color runs down the string, bulb by bulb.</p>
+          <div class="options" role="group" aria-label="Pixel String options">
+            <button type="button" aria-pressed="false" data-flag="history" aria-describedby="string-history" hidden>Recent colors</button>
+          </div>
+          <p class="note" id="string-history" hidden>Recent colors: each bulb shows one of the recent colors, newest first.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/pixel-string.html">Open</a></div>
+        </article>
+        <article class="widget" id="marquee" data-path="marquee.html" data-title="CheerLights Pixel Marquee">
+          <div class="preview"><iframe src="/marquee.html" title="Pixel Marquee, live" loading="lazy"></iframe></div>
+          <h3 class="name">Pixel Marquee</h3>
+          <p>An LED sign that scrolls the CheerLights bulb, then &ldquo;CheerLights is&rdquo; and the color&rsquo;s name, in the current color.</p>
+          <div class="options" hidden>
+            <label class="words">Your words <input type="text" data-param="text" maxlength="64" placeholder="Merry Christmas in {color}" aria-describedby="marquee-words"></label>
+          </div>
+          <p class="note" id="marquee-words" hidden>Your words: <code>{color}</code> becomes the color&rsquo;s name.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/marquee.html">Open</a></div>
+        </article>
+        <article class="widget" id="matrix" data-path="matrix.html" data-base="board" data-title="CheerLights LED Matrix">
+          <div class="preview"><iframe src="/matrix.html?board" title="LED Matrix, live" loading="lazy"></iframe></div>
+          <h3 class="name">LED Matrix</h3>
+          <p>An 8 by 8 LED matrix, like a Waveshare ESP32-S3-Matrix, with the CheerLights firmware&rsquo;s effects.</p>
+          <div class="options" role="group" aria-label="LED Matrix effect" data-param="effect" hidden>
+            <button type="button" aria-pressed="true" data-value="">Solid</button>
+            <button type="button" aria-pressed="false" data-value="Breathe">Breathe</button>
+            <button type="button" aria-pressed="false" data-value="Sparkle">Sparkle</button>
+            <button type="button" aria-pressed="false" data-value="Ripple">Ripple</button>
+            <button type="button" aria-pressed="false" data-value="Rainbow">Rainbow</button>
+          </div>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/matrix.html" data-plain>Open it with controls and the wiring order</a></div>
+        </article>
+        <article class="widget" id="clock" data-path="clock.html" data-title="CheerLights Digital Clock">
+          <div class="preview"><iframe src="/clock.html" title="Digital Clock, live" loading="lazy"></iframe></div>
+          <h3 class="name">Digital Clock</h3>
+          <p>A seven-segment clock on the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/clock.html">Open</a></div>
+        </article>
+        <article class="widget" id="logo" data-path="logo.html" data-title="CheerLights Logo">
+          <div class="preview"><iframe src="/logo.html" title="CheerLights Logo, live" loading="lazy"></iframe></div>
+          <h3 class="name">CheerLights Logo</h3>
+          <p>The CheerLights logo on the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/logo.html">Open</a></div>
+        </article>
+        <article class="widget" id="fearlights" data-path="fearlights.html" data-title="FearLights Logo">
+          <div class="preview"><iframe src="/fearlights.html" title="FearLights Logo, live" loading="lazy"></iframe></div>
+          <h3 class="name">FearLights Logo</h3>
+          <p>The FearLights logo for Halloween, on the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/fearlights.html">Open</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="color">
+      <h2 id="color" class="pixel">The Color Itself</h2>
+      <p class="intro">The color, its name, and how light makes it.</p>
+      <div class="gallery">
+        <article class="widget" id="now-widget" data-path="now.html" data-title="CheerLights Right Now">
+          <div class="preview"><iframe src="/now.html" title="Right Now, live" loading="lazy"></iframe></div>
+          <h3 class="name">Right Now</h3>
+          <p>The current color&rsquo;s bulb, name, and HEX value, with when it changed and the colors before it.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/now.html">Open</a></div>
+        </article>
+        <article class="widget" id="solid" data-path="color.html" data-title="CheerLights Solid Color">
+          <div class="preview"><iframe src="/color.html" title="Solid Color, live" loading="lazy"></iframe></div>
+          <h3 class="name">Solid Color</h3>
+          <p>The whole frame in the current color.</p>
+          <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/color.html">Open</a></div>
+        </article>
+        <article class="widget wide" id="mixer" data-path="mixer.html" data-w="640" data-h="520" data-title="CheerLights Color Mixer">
+          <div class="preview tall"><iframe src="/mixer.html" title="Color Mixer" loading="lazy"></iframe></div>
+          <div class="wide-text">
+            <h3 class="name">Color Mixer</h3>
+            <p>Slide red, green, and blue to see how light mixes into a color. The eleven CheerLights colors are presets.</p>
+            <div class="actions"><button type="button" class="copy" hidden>Copy embed code</button><a href="/mixer.html">Open</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="embed" class="embed">
+      <h2 id="embed" class="pixel">Put One on Your Page</h2>
+      <p class="intro">Each widget fills the frame you give it and follows the color by itself.</p>
+      <div class="ways">
+        <div>
+          <h3>A web page</h3>
+          <p>Paste the embed code anywhere in the page&rsquo;s HTML. It looks like this:</p>
+<div class="code"><pre><code id="sample">&lt;iframe src="https://widgets.cheerlights.com/snow.html" width="600" height="375"
+  style="border:0" title="CheerLights Snow"&gt;&lt;/iframe&gt;</code></pre></div>
+        </div>
+        <div>
+          <h3>WordPress</h3>
+          <p>Add a Custom HTML block and paste the embed code.</p>
+          <h3>Home Assistant</h3>
+          <p>Edit the dashboard, add a Webpage card, and paste the widget&rsquo;s address, such as <code>https://widgets.cheerlights.com/snow.html</code>.</p>
+        </div>
+        <div class="span">
+          <h3>Without an iframe</h3>
+          <p>The Holiday Village can go straight into a page, the way it does at the top of this one. Give an element a height and mount it:</p>
+<div class="code"><button type="button" class="copy-code" data-copy="mount" hidden>Copy</button><pre><code id="mount">&lt;div id="town" style="height: 220px"&gt;&lt;/div&gt;
+&lt;script src="https://widgets.cheerlights.com/assets/js/cheerlights-pixel.js"&gt;&lt;/script&gt;
+&lt;script src="https://widgets.cheerlights.com/assets/js/cheerlights-village.js"&gt;&lt;/script&gt;
+&lt;script&gt;CheerLightsVillage.mount(document.getElementById('town'));&lt;/script&gt;</code></pre></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="change" aria-labelledby="change">
+    <h2 id="change" class="pixel">Change the Color</h2>
+    <p>Type <code>/cheerlights</code> on the <a href="https://cheerlights.com/discord">CheerLights Discord</a> and pick a color, or <a href="https://cheerlights.com/cheerlights-on-bluesky/">post on Bluesky</a> with #cheerlights and a color. Every widget on this page changes with it, and so do CheerLights lights around the world.</p>
+  </section>
+
+  <footer>
+    <span class="pixel" aria-hidden="true"><span style="color:#ff0000">&#xE002;</span><span style="color:#008000">&#xE002;</span><span style="color:#0000ff">&#xE002;</span><span style="color:#00ffff">&#xE002;</span><span style="color:#ffffff">&#xE002;</span><span style="color:#fdf5e6">&#xE002;</span><span style="color:#800080">&#xE002;</span><span style="color:#ff00ff">&#xE002;</span><span style="color:#ffff00">&#xE002;</span><span style="color:#ffa500">&#xE002;</span><span style="color:#ffc0cb">&#xE002;</span></span>
+    <p>CheerLights has run since 2011. Learn more at <a href="https://cheerlights.com/">cheerlights.com</a>, or set up a light at <a href="https://install.cheerlights.com/">install.cheerlights.com</a>. Source for these widgets: <a href="https://github.com/cheerlights/cheerlights-javascript-widgets">cheerlights/cheerlights-javascript-widgets</a>.</p>
+  </footer>
+
+  <script src="/assets/js/cheerlights-pixel.js"></script>
+  <script src="/assets/js/cheerlights-village.js"></script>
+  <script src="/assets/site.js"></script>
+</body>
+</html>

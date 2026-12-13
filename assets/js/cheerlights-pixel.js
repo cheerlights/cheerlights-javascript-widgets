@@ -16,18 +16,41 @@
   const HISTORY_URL = 'https://api.thingspeak.com/channels/1417/feeds.json?results=';
   const FONT_URL = 'https://cdn.jsdelivr.net/gh/cheerlights/cheerlights-pixel-font@v1.2.0/dist/cheerlights-pixel.json';
 
-  // The current color, pushed by CheerLights Live (Server-Sent Events, which reconnect by themselves). The first
-  // message is the color now; each later one is a change. Calls onColor(name) with a palette name.
-  function live(onColor) {
-    const feed = new EventSource(LIVE_URL);
-    feed.onmessage = (event) => {
+  // A page can share one CheerLights Live connection with everything on it by setting window.CheerLightsShared to
+  // { subscribe(onData) }, which returns a function that unsubscribes (assets/live-share.js). live() uses that from its
+  // own window or from a parent page on the same site, such as the widgets gallery, so a page full of widgets holds
+  // one connection. A widget embedded on another site cannot reach its parent and opens its own.
+  function sharedFeed() {
+    for (const w of [window, window.parent]) {
       try {
-        const name = String(JSON.parse(event.data).color || '').toLowerCase();
+        if (w.CheerLightsShared) return w.CheerLightsShared;
+      } catch (error) {
+        // a parent on another site
+      }
+    }
+    return null;
+  }
+
+  // The current color, pushed by CheerLights Live (Server-Sent Events, which reconnect by themselves). The first
+  // message is the color now; each later one is a change. Calls onColor(name) with a palette name. Returns an object
+  // with close().
+  function live(onColor) {
+    const handle = (data) => {
+      try {
+        const name = String(JSON.parse(data).color || '').toLowerCase();
         if (LIT[name]) onColor(name);
       } catch (error) {
         console.error('CheerLights Live sent something unexpected', error);
       }
     };
+    const hub = sharedFeed();
+    if (hub) {
+      const stop = hub.subscribe(handle);
+      window.addEventListener('pagehide', stop);   // a widget unloaded from the gallery stops listening
+      return { close: stop };
+    }
+    const feed = new EventSource(LIVE_URL);
+    feed.onmessage = (event) => handle(event.data);
     return feed;
   }
 

@@ -147,7 +147,7 @@
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Every widget opens the widgets page on a click, and names the color on hover.
-  const CHEERLIGHTS_URL = 'https://cheerlights.com/cheerlights-javascript-widgets/';
+  const CHEERLIGHTS_URL = 'https://widgets.cheerlights.com/';
   function clickable() {
     document.body.addEventListener('click', () => window.open(CHEERLIGHTS_URL, '_blank'));
     return (color) => { document.body.title = `Current CheerLights color: ${color}`; };

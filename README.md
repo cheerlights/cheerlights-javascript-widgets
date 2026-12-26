@@ -70,7 +70,7 @@ It then starts at the tree in the square and runs outward, house by house.
 With `?history`, the tree shows the current color and each house farther out shows the color before it.
 
 The town is a CheerLights town.
-A radio parts store has televisions tuned to the color.
+The Radio Hut, a radio store, has televisions tuned to the color.
 A cinema has a sign that names the color.
 One building has windows that are an 8 by 8 pixel display.
 The town also has a lo-fi cafe, a bookshop, a makerspace, and a town hall with a clock that shows the visitor's own time.

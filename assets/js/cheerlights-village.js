@@ -1,7 +1,7 @@
 // The CheerLights holiday village: a snowy town at night, drawn in flat shapes. Every string of lights in town shows
 // the current CheerLights color. A new color arrives at the radio tower on the hill, then starts at the star on the
 // tree and runs outward, house by house. With history, the tree holds the current color and each house farther out
-// holds the color before it. The town is a CheerLights town: a radio parts store with a wall of televisions, a cinema
+// holds the color before it. The town is a CheerLights town: the Radio Hut, a radio store with a wall of televisions, a cinema
 // whose sign names the color, a building whose windows are a pixel display, a lo-fi cafe, a bookshop, a makerspace,
 // and the CheerLights bulb as the monument on the square. Its signs are set in the CheerLights Pixel font.
 // Every home puts up its own display, as CheerLights builders do: bulbs on the roof, icicle lights, a candle in each
@@ -298,14 +298,14 @@
     return anchors;
   }
 
-  // The radio parts store: a lit sign, a wall of televisions tuned to the color, and an aerial on the roof.
+  // The Radio Hut, a radio store: a lit sign, a wall of televisions tuned to the color, and an aerial on the roof.
   function radio(g, S, b) {
     const x0 = b.x, x1 = b.x + b.w, top = -b.h, mast = x0 + 0.3;
     line(g, [[mast, top], [mast, top - 0.85]], P.steel, 0.018);
     [[0.3, 0.16], [0.47, 0.12], [0.64, 0.08]].forEach(([up, reach]) => line(g, [[mast - reach, top - up], [mast + reach, top - up]], P.steel, 0.014));
     const anchors = block(g, S, b);
     S.lights.push({ kind: 'beacon', x: mast, y: top - 0.87, rank: b.rank });
-    board(g, 'RADIO PARTS', x0 + b.w / 2, top + 0.2, b.w - 0.24, 0.2, 0.021, true);
+    board(g, 'RADIO HUT', x0 + b.w / 2, top + 0.2, b.w - 0.24, 0.2, 0.021, true);
     S.buzz = { x: x0 + 0.12, y: top + 0.2, w: b.w - 0.24, h: 0.2 };
     const wx = x0 + 0.12, ww = 1.0, wy = -0.39, wh = 0.29;
     g.fillStyle = P.trim; g.fillRect(wx - 0.018, wy - 0.018, ww + 0.036, wh + 0.036);

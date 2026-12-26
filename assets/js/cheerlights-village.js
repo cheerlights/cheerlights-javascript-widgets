@@ -8,6 +8,11 @@
 // window, a symbol in LEDs on the gable, lights in the bushes, colored light washing up the wall. Each display runs
 // one of the effects the CheerLights firmware has: steady, breathe, sparkle, or a ripple along the string.
 //
+// With season: 'winter' it is the same town after the holidays: the tree and the gifts are gone and the square is a
+// skating rink, with strings of lights fanning down from a pole in the middle to posts around the ice, the color
+// shining on the ice, skaters in scarves of the color, and now and then a sled down the hill. The homes' LED symbols
+// are snowflakes, stars and hearts.
+//
 // Used by village.html, and by any page that wants the town behind a header:
 //   <div id="town" style="height: 220px"></div>
 //   <script src="https://widgets.cheerlights.com/assets/js/cheerlights-pixel.js"></script>
@@ -451,7 +456,9 @@
   // snowflake, star, tree, bell, gift, heart, ornament, Christmas light.
   const EFFECTS = ['twinkle', 'steady', 'breathe', 'sparkle', 'chase'];
   const ORNAMENTS = [0x2744, 0x2605, 0x1F384, 0x1F514, 0x1F381, 0x2665, 0xE003, 0xE000];
-  function street(dir, half) {
+  // In winter the tree, the bell and the gift become a snowflake, a star and a heart (the same draws, other symbols).
+  const WINTER_ORNAMENT = { 0x1F384: 0x2744, 0x1F514: 0x2605, 0x1F381: 0x2665 };
+  function street(dir, half, season) {
     const out = [], places = dir > 0 ? PLACES.right : PLACES.left;
     let cursor = 1.0;
     for (let i = 0; cursor < half; i++) {
@@ -482,6 +489,7 @@
         b.show = dir > 0 ? { ornament: 0x2744, bushes: true } : { ornament: 0x2605, candles: true };
         b.rh = Math.max(b.rh, 0.5);
       }
+      if (season === 'winter' && WINTER_ORNAMENT[b.show.ornament]) b.show.ornament = WINTER_ORNAMENT[b.show.ornament];
       if (dir > 0 && i === 0) b.number = '1417';
       const gap = 0.12 + r() * 0.26;
       b.gap = gap;
@@ -499,7 +507,8 @@
   const railY = (x) => farHill(x) - 0.012;
 
   // The whole still picture, in two layers (far snow falls between them), and everything that moves or lights up.
-  function compose(width, height, ratio, zoom) {
+  function compose(width, height, ratio, zoom, season) {
+    const winter = season === 'winter';
     // The town takes the lower half of a tall picture and leaves the sky calm; a short banner has no sky to spare,
     // so there the town grows to fill it.
     const u = Math.min(Math.max(height * 0.24, Math.min(34, height * 0.4)), width / 6) * zoom;
@@ -545,7 +554,7 @@
     // Near layer: pines between the houses, the wires, the houses, the tree, and the snow in front. The houses are
     // drawn on a sheet of their own first, because the wires need to know where each roof ends and run behind it.
     const near = layer(), g = near.g, town = layer();
-    const rows = [street(-1, half), street(1, half)];
+    const rows = [street(-1, half, season), street(1, half, season)];
     rows.forEach((row, side) => row.forEach((b) => {
       S.fx = b.fx; S.hp = b.hp; S.rank = b.rank; S.show = b.show;
       b.anchors = BUILD[b.kind](town.g, S, b);
@@ -567,7 +576,7 @@
       const dir = side ? 1 : -1;
       row.forEach((b, i) => {
         const inner = dir > 0 ? b.anchors.left : b.anchors.right;
-        const from = i === 0 ? [dir * 0.2, -1.38] : (dir > 0 ? row[i - 1].anchors.right : row[i - 1].anchors.left);
+        const from = i === 0 ? (winter ? [dir * 0.03, -1.62] : [dir * 0.2, -1.38]) : (dir > 0 ? row[i - 1].anchors.right : row[i - 1].anchors.left);
         const wire = swag(from, inner, i === 0 ? 0.16 : 0.05 + Math.abs(inner[0] - from[0]) * 0.28);
         line(g, wire, P.wire, 0.014);
         hang(S, wire.map(([x, y]) => [x, y + 0.035]), 0.13, i === 0 ? 0 : b.rank - 1);
@@ -585,21 +594,50 @@
       S.lights.push({ kind: 'lamp', x, y: -0.67, rank: b.rank, fx: 'steady' });
     }));
 
-    // The tree's lights sparkle.
-    S.fx = 'sparkle';
+    if (winter) {
+      // The rink in the square: ice inside a rim of snow, a pole in the middle, and strings of lights fanning down
+      // from its top to posts around the ice. The lights twinkle. A new color starts at the top of the pole.
+      S.fx = 'twinkle';
+      const RX = 0.6, RY = 0.13, RYC = -0.02;
+      g.fillStyle = P.snowShade; g.beginPath(); g.ellipse(0, RYC + 0.01, RX + 0.06, RY + 0.035, 0, 0, TAU); g.fill();
+      g.fillStyle = '#5F78B8'; g.beginPath(); g.ellipse(0, RYC, RX, RY, 0, 0, TAU); g.fill();
+      g.fillStyle = '#7D96D2'; g.beginPath(); g.ellipse(-0.1, RYC - 0.03, RX * 0.8, RY * 0.55, 0, 0, TAU); g.fill();
+      [[-0.5, -0.05, 0.26], [0.18, -0.01, 0.34], [0.55, -0.06, 0.18]].forEach(([x, y, w]) => line(g, [[x, y], [x + w, y - 0.012]], '#A9BCE8', 0.008));
+      const top = [0, -1.62];
+      line(g, [[0, RYC], top], P.steel, 0.03);
+      g.fillStyle = P.snow; g.beginPath(); g.arc(0, -1.64, 0.04, 0, TAU); g.fill();
+      const posts = [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6];
+      posts.forEach((x) => {
+        const y = RYC + Math.sqrt(Math.max(0, 1 - (x / RX) ** 2)) * RY * (x === 0 ? 1 : 0.2) - 0.02;
+        line(g, [[x, y + 0.03], [x, y - 0.34]], P.steel, 0.02);
+        g.fillStyle = P.snow; g.fillRect(x - 0.025, y - 0.36, 0.05, 0.02);
+        const string = swag(top, [x, y - 0.33], 0.1 + Math.abs(x) * 0.05);
+        line(g, string, P.wire, 0.01);
+        hang(S, string.map(([sx, sy]) => [sx, sy + 0.03]), 0.12, 0);
+      });
+      S.star = { x: 0, y: -1.64, r: 0 };
+      S.rink = { rx: RX * 0.82, ry: RY * 0.62, y: RYC - 0.01 };
+      // the skaters: where each is on its lap of the rink, how fast, and its own size
+      S.skaters = [{ at: 0, speed: 0.11, size: 1.25 }, { at: 0.37, speed: 0.09, size: 1.05 }, { at: 0.66, speed: 0.13, size: 1.15 }];
+      // a sled down the near hill now and then
+      S.sled = { x0: 2.4, x1: 3.5 };
+    } else {
+      // The tree's lights sparkle.
+      S.fx = 'sparkle';
 
-    // The tree in the square, its garlands, and its star.
-    const boughs = pine(g, 0, 0.12, 2.1, 4);
-    boughs.forEach((bough, i) => {
-      const y = bough.bottom - 0.1 - i * 0.02, reach = bough.reach * 0.74;
-      const garland = swag([-reach, y - 0.14], [reach * 0.94, y - 0.05], 0.07);
-      line(g, garland, P.pineShade, 0.012);
-      hang(S, garland, 0.115, 0);
-    });
-    S.star = { x: 0, y: 0.12 - 2.1 - 0.06, r: 0.13 };
+      // The tree in the square, its garlands, and its star.
+      const boughs = pine(g, 0, 0.12, 2.1, 4);
+      boughs.forEach((bough, i) => {
+        const y = bough.bottom - 0.1 - i * 0.02, reach = bough.reach * 0.74;
+        const garland = swag([-reach, y - 0.14], [reach * 0.94, y - 0.05], 0.07);
+        line(g, garland, P.pineShade, 0.012);
+        hang(S, garland, 0.115, 0);
+      });
+      S.star = { x: 0, y: 0.12 - 2.1 - 0.06, r: 0.13 };
+    }
 
     // The monument on the square: the CheerLights bulb on a block of stone.
-    const mx = -0.74;
+    const mx = winter ? -0.82 : -0.74;
     g.fillStyle = P.brick; g.fillRect(mx - 0.15, -0.16, 0.3, 0.4);
     g.fillStyle = P.eave; g.fillRect(mx - 0.15, -0.05, 0.3, 0.02);
     g.fillStyle = P.snow; g.fillRect(mx - 0.17, -0.19, 0.34, 0.045);
@@ -607,7 +645,7 @@
 
     // The snow the town stands in, a snowman on the square, and a nearer drift along the bottom edge.
     ridge(g, half + 1, (x) => drift(x) - 0.03, P.snow);
-    const sx = 0.72, sy = drift(sx);
+    const sx = winter ? 0.84 : 0.72, sy = drift(sx);
     g.fillStyle = P.snowShade; g.beginPath(); g.ellipse(sx + 0.03, sy + 0.01, 0.13, 0.03, 0, 0, TAU); g.fill();
     g.fillStyle = P.snowFront;
     [[0, -0.07, 0.095], [0, -0.2, 0.07], [0, -0.3, 0.05]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(sx + dx, sy + dy, r, 0, TAU); g.fill(); });
@@ -629,7 +667,7 @@
         }
       });
     }));
-    [[-0.36, 0.13, 0.12], [0.26, 0.15, 0.13], [0.45, 0.11, 0.1]].forEach(([x, w, h], n) => {
+    if (!winter) [[-0.36, 0.13, 0.12], [0.26, 0.15, 0.13], [0.45, 0.11, 0.1]].forEach(([x, w, h], n) => {
       S.lights.push({ kind: 'gift', x, y: drift(x + w / 2) + 0.03 - h, w, h, rank: 0, fx: 'breathe', hp: n * 2.1 });
     });
     ridge(g, half + 1, frontDrift, P.snowFront);
@@ -638,7 +676,7 @@
     // tree and out along the street.
     for (const b of S.lights) {
       const r = rng(Math.round(b.x * 977 + b.y * 3331));
-      b.delay = b.far ? 0 : LEAD + (b.rank === 0 && Math.abs(b.x) < 0.75 ? (b.y - S.star.y) * 0.16 : 0.34 + Math.abs(b.x) * 0.16);
+      b.delay = b.far ? 0 : LEAD + (b.rank === 0 && Math.abs(b.x) < (winter ? 0.95 : 0.75) ? (b.y - S.star.y) * 0.16 : 0.34 + Math.abs(b.x) * 0.16);
       b.phase = r() * TAU; b.speed = 0.7 + r() * 1.3;
       b.color = null; b.next = null; b.at = 0; b.pop = -10;
     }
@@ -695,7 +733,8 @@
   // Puts the village in an element, which needs a height of its own. Options: history (each house holds an earlier
   // color), color (hold one color and do not follow the live one), zoom (1 fits the town to the element's height).
   function mount(target, options) {
-    const opt = Object.assign({ history: false, color: null, zoom: 1, onColor: null }, options);
+    const opt = Object.assign({ history: false, color: null, zoom: 1, onColor: null, season: 'holiday' }, options);
+    const winter = opt.season === 'winter';
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;width:100%;height:100%';
     canvas.setAttribute('role', 'img');
@@ -711,11 +750,12 @@
     const want = (rank) => (opt.history ? colors[Math.min(rank, colors.length - 1)] : colors[0]);
     const label = () => {
       const name = CL.displayName(colors[0]);
+      const center = winter ? 'over the skating rink in the square' : 'on the tree in the square';
       canvas.setAttribute('aria-label', 'A snowy village at night. ' + (waiting
-        ? 'Strings of lights hang on every house and on the tree in the square.'
+        ? `Strings of lights hang on every house and ${center}.`
         : opt.history
-          ? `The lights on the tree in the square are ${name}, the CheerLights color right now, and each house farther out shows the color before it.`
-          : `The lights on every house and on the tree in the square are ${name}, the CheerLights color right now.`));
+          ? `The lights ${center} are ${name}, the CheerLights color right now, and each house farther out shows the color before it.`
+          : `The lights on every house and ${center} are ${name}, the CheerLights color right now.`));
     };
 
     function fit() {
@@ -723,7 +763,7 @@
       if (!width || !height) { S = null; return; }
       ratio = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-      S = compose(width, height, ratio, opt.zoom);
+      S = compose(width, height, ratio, opt.zoom, opt.season);
       for (const b of S.lights) b.color = want(b.rank);
       const r = rng(4242), u = S.u;
       stars = [];
@@ -879,6 +919,40 @@
       }
     }
 
+    // The skaters: each glides round its lap of the rink, leaning into the turn, a scarf of the color flying behind.
+    // Those on the far side are drawn smaller.
+    function skaters(t, still, scarf) {
+      const R = S.rink;
+      ctx.globalAlpha = 1;
+      for (const k of S.skaters) {
+        const a = (k.at + (still ? 0 : t * k.speed)) * TAU;
+        const x = Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry, dir = -Math.sin(a) >= 0 ? 1 : -1;
+        const z = k.size * (0.82 + 0.18 * (Math.sin(a) + 1) / 2), h = 0.3 * z, stride = still ? 0 : Math.sin(t * 5 + k.at * 9) * 0.04 * z;
+        ctx.fillStyle = 'rgba(14,22,52,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 0.005, 0.07 * z, 0.012, 0, 0, TAU); ctx.fill();
+        line(ctx, [[x, y - h * 0.4], [x - stride - 0.025 * z, y]], P.ink, 0.024 * z);          // legs
+        line(ctx, [[x, y - h * 0.4], [x + stride + 0.025 * z, y]], P.ink, 0.024 * z);
+        ctx.fillStyle = '#2B3A6E'; ctx.fillRect(x - 0.035 * z, y - h * 0.82, 0.07 * z, h * 0.44);   // coat
+        line(ctx, [[x - 0.03 * z, y - h * 0.7], [x - 0.09 * z * dir, y - h * 0.5]], '#2B3A6E', 0.02 * z);   // an arm out for balance
+        ctx.fillStyle = '#F0C6A0'; ctx.beginPath(); ctx.arc(x, y - h * 0.93, 0.03 * z, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#C8302E'; ctx.fillRect(x - 0.03 * z, y - h * 1.04, 0.06 * z, 0.022 * z);   // a hat
+        const flap = still ? 0 : Math.sin(t * 8 + k.at * 5) * 0.012;
+        line(ctx, [[x - 0.03 * z * dir, y - h * 0.82], [x - 0.11 * z * dir, y - h * 0.8 + flap], [x - 0.15 * z * dir, y - h * 0.86 - flap]], scarf, 0.022 * z);
+      }
+    }
+
+    // A sled down the near hill every 14 seconds: a child on a red sled, picking up speed.
+    function sled(t) {
+      const k = (t % 14) / 3.2;
+      if (k >= 1) return;
+      const x = S.sled.x0 + (S.sled.x1 - S.sled.x0) * k * k, y = midHill(x) + 0.02;
+      ctx.fillStyle = '#C8302E'; ctx.fillRect(x - 0.06, y - 0.02, 0.12, 0.02);
+      ctx.fillStyle = P.ink; ctx.fillRect(x - 0.02, y - 0.07, 0.04, 0.05);
+      ctx.fillStyle = '#F0C6A0'; ctx.beginPath(); ctx.arc(x, y - 0.085, 0.018, 0, TAU); ctx.fill();
+      ctx.fillStyle = P.snowFront;
+      for (let n = 1; n <= 3; n++) { ctx.globalAlpha = 0.5 / n; ctx.beginPath(); ctx.arc(x - n * 0.05, y - 0.005, 0.012, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+
     function draw(now) {
       if (!S) return;
       const still = motion.matches, t = still ? 0 : now / 1000, clock = now / 1000;
@@ -918,6 +992,7 @@
       }
       for (const b of S.lights) if (b.far) { halo(b, t, still, base); body(b, t, still, base); }
       train(t, still);
+      if (S.sled && !still) sled(t);
       page();
       snow(t, false);
       ctx.drawImage(S.near, 0, 0, width, height);
@@ -993,8 +1068,15 @@
       for (const b of S.lights) if (!b.far && b.kind !== 'uplight') halo(b, t, still, base);
       for (const b of S.lights) if (!b.far && b.kind !== 'uplight') body(b, t, still, base);
 
-      // The star, and the tree's light lying on the snow.
+      // The star, and the tree's light lying on the snow; in winter, the color shining on the ice, and the skaters.
       const s = S.star, treeColor = CL.LIT[want(0)], shine = still ? 1 : 0.85 + 0.15 * Math.sin(t * 1.3);
+      if (S.rink) {
+        ctx.save(); ctx.beginPath(); ctx.ellipse(0, S.rink.y, S.rink.rx / 0.82, S.rink.ry / 0.62, 0, 0, TAU); ctx.clip();
+        ctx.globalAlpha = 0.42 * shine; ctx.drawImage(glow(treeColor), -0.9, S.rink.y - 0.18, 1.8, 0.36);
+        ctx.restore();
+        skaters(t, still, treeColor);
+        page(); snow(t, true); return busy;
+      }
       ctx.globalAlpha = 0.16;
       ctx.drawImage(glow(treeColor), -1.5, -0.12, 3, 0.5);
       ctx.globalAlpha = 0.8 * shine;

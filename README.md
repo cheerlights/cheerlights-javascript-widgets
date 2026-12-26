@@ -96,7 +96,12 @@ To put the village in a page without an iframe, give an element a height and mou
 
 > [Holiday Village CheerLights Widget](https://widgets.cheerlights.com/village.html), and with the recent colors: [village.html?history](https://widgets.cheerlights.com/village.html?history)
 
-The Pixel String, Pixel Marquee, Fireflies, and Holiday Village widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
+The Winter Village is the same town after the holidays: the square is a skating rink under strings of lights, the current color shines on the ice, and the skaters wear scarves in it.
+Mount it with `{ season: 'winter' }`; it takes the same options.
+
+> [Winter Village CheerLights Widget](https://widgets.cheerlights.com/village-winter.html)
+
+The Pixel String, Pixel Marquee, Fireflies, Holiday Village, and Winter Village widgets get each new color the moment it changes from [CheerLights Live](https://github.com/cheerlights/cheerlights-live), and hold still when the system asks for reduced motion.
 
 ## Color Mixer
 A color mixer for learning how light mixes. Drag the red, green, and blue sliders from 0 to 255, and the three lights add up to the color. The eleven CheerLights colors are presets, so tapping one shows its three numbers. Start on another CheerLights color with `?color=`, for example `?color=pink`. It fills its frame, from 380 px tall (480 px in a frame under 560 px wide), and the [Learn page](https://cheerlights.com/learn/) shows it.

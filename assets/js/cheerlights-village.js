@@ -594,34 +594,38 @@
       S.lights.push({ kind: 'lamp', x, y: -0.67, rank: b.rank, fx: 'steady' });
     }));
 
-    if (winter) {
-      // The rink in the square: ice inside a rim of snow, a pole in the middle, and strings of lights fanning down
-      // from its top to posts around the ice. The lights twinkle. A new color starts at the top of the pole.
+    // The rink in the square: ice inside a rim of snow, a pole in the middle, and strings of lights fanning down
+    // from its top to posts around the ice. The lights twinkle. A new color starts at the top of the pole. It is
+    // drawn over the snow the town stands in, so the whole of the ice shows and the skaters stay on it.
+    function rink() {
       S.fx = 'twinkle';
       const RX = 0.6, RY = 0.13, RYC = -0.02;
       g.fillStyle = P.snowShade; g.beginPath(); g.ellipse(0, RYC + 0.01, RX + 0.06, RY + 0.035, 0, 0, TAU); g.fill();
       g.fillStyle = '#5F78B8'; g.beginPath(); g.ellipse(0, RYC, RX, RY, 0, 0, TAU); g.fill();
       g.fillStyle = '#7D96D2'; g.beginPath(); g.ellipse(-0.1, RYC - 0.03, RX * 0.8, RY * 0.55, 0, 0, TAU); g.fill();
       [[-0.5, -0.05, 0.26], [0.18, -0.01, 0.34], [0.55, -0.06, 0.18]].forEach(([x, y, w]) => line(g, [[x, y], [x + w, y - 0.012]], '#A9BCE8', 0.008));
-      const top = [0, -1.62];
-      line(g, [[0, RYC], top], P.steel, 0.03);
-      g.fillStyle = P.snow; g.beginPath(); g.arc(0, -1.64, 0.04, 0, TAU); g.fill();
+      // The pole, the posts, their caps and the strings are kept as well as drawn: each frame draws them again over
+      // the skaters on the far side of the ice, who pass behind them.
+      const top = [0, -1.62], over = [[[[0, RYC], top], P.steel, 0.03]], caps = [];
       const posts = [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6];
       posts.forEach((x) => {
         const y = RYC + Math.sqrt(Math.max(0, 1 - (x / RX) ** 2)) * RY * (x === 0 ? 1 : 0.2) - 0.02;
-        line(g, [[x, y + 0.03], [x, y - 0.34]], P.steel, 0.02);
-        g.fillStyle = P.snow; g.fillRect(x - 0.025, y - 0.36, 0.05, 0.02);
         const string = swag(top, [x, y - 0.33], 0.1 + Math.abs(x) * 0.05);
-        line(g, string, P.wire, 0.01);
+        over.push([[[x, y + 0.03], [x, y - 0.34]], P.steel, 0.02], [string, P.wire, 0.01]);
+        caps.push([x - 0.025, y - 0.36, 0.05, 0.02]);
         hang(S, string.map(([sx, sy]) => [sx, sy + 0.03]), 0.12, 0);
       });
+      over.forEach(([points, color, width]) => line(g, points, color, width));
+      g.fillStyle = P.snow; caps.forEach(([x, y, w, h]) => g.fillRect(x, y, w, h));
+      g.beginPath(); g.arc(0, -1.64, 0.04, 0, TAU); g.fill();
       S.star = { x: 0, y: -1.64, r: 0 };
-      S.rink = { rx: RX * 0.82, ry: RY * 0.62, y: RYC - 0.01 };
+      S.rink = { rx: RX * 0.82, ry: RY * 0.62, y: RYC - 0.01, over, caps };
       // the skaters: where each is on its lap of the rink, how fast, and its own size
       S.skaters = [{ at: 0, speed: 0.11, size: 1.25 }, { at: 0.37, speed: 0.09, size: 1.05 }, { at: 0.66, speed: 0.13, size: 1.15 }];
       // a sled down the near hill now and then
       S.sled = { x0: 2.4, x1: 3.5 };
-    } else {
+    }
+    if (!winter) {
       // The tree's lights sparkle.
       S.fx = 'sparkle';
 
@@ -645,6 +649,7 @@
 
     // The snow the town stands in, a snowman on the square, and a nearer drift along the bottom edge.
     ridge(g, half + 1, (x) => drift(x) - 0.03, P.snow);
+    if (winter) rink();
     const sx = winter ? 0.84 : 0.72, sy = drift(sx);
     g.fillStyle = P.snowShade; g.beginPath(); g.ellipse(sx + 0.03, sy + 0.01, 0.13, 0.03, 0, 0, TAU); g.fill();
     g.fillStyle = P.snowFront;
@@ -920,12 +925,13 @@
     }
 
     // The skaters: each glides round its lap of the rink, leaning into the turn, a scarf of the color flying behind.
-    // Those on the far side are drawn smaller.
-    function skaters(t, still, scarf) {
+    // Those on the far side are drawn smaller. One call draws the far half of the laps, another the near half.
+    function skaters(t, still, scarf, near) {
       const R = S.rink;
       ctx.globalAlpha = 1;
       for (const k of S.skaters) {
         const a = (k.at + (still ? 0 : t * k.speed)) * TAU;
+        if ((Math.sin(a) >= 0) !== near) continue;
         const x = Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry, dir = -Math.sin(a) >= 0 ? 1 : -1;
         const z = k.size * (0.82 + 0.18 * (Math.sin(a) + 1) / 2), h = 0.3 * z, stride = still ? 0 : Math.sin(t * 5 + k.at * 9) * 0.04 * z;
         ctx.fillStyle = 'rgba(14,22,52,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 0.005, 0.07 * z, 0.012, 0, 0, TAU); ctx.fill();
@@ -1064,17 +1070,25 @@
       }
       ctx.globalAlpha = 1;
 
+      // In winter, the color shining on the ice, then the skaters on the far side, behind the pole, posts and strings.
+      const s = S.star, treeColor = CL.LIT[want(0)], shine = still ? 1 : 0.85 + 0.15 * Math.sin(t * 1.3);
+      if (S.rink) {
+        const R = S.rink;
+        ctx.save(); ctx.beginPath(); ctx.ellipse(0, R.y, R.rx / 0.82, R.ry / 0.62, 0, 0, TAU); ctx.clip();
+        ctx.globalAlpha = 0.42 * shine; ctx.drawImage(glow(treeColor), -0.9, R.y - 0.18, 1.8, 0.36);
+        ctx.restore();
+        skaters(t, still, treeColor, false);
+        R.over.forEach(([points, color, width]) => line(ctx, points, color, width));
+        ctx.fillStyle = P.snow; R.caps.forEach(([x, y, w, h]) => ctx.fillRect(x, y, w, h));
+      }
+
       // The lights: every glow first, then every light, so no glow covers its neighbour.
       for (const b of S.lights) if (!b.far && b.kind !== 'uplight') halo(b, t, still, base);
       for (const b of S.lights) if (!b.far && b.kind !== 'uplight') body(b, t, still, base);
 
-      // The star, and the tree's light lying on the snow; in winter, the color shining on the ice, and the skaters.
-      const s = S.star, treeColor = CL.LIT[want(0)], shine = still ? 1 : 0.85 + 0.15 * Math.sin(t * 1.3);
+      // The skaters on the near side of the ice; otherwise the star, and the tree's light lying on the snow.
       if (S.rink) {
-        ctx.save(); ctx.beginPath(); ctx.ellipse(0, S.rink.y, S.rink.rx / 0.82, S.rink.ry / 0.62, 0, 0, TAU); ctx.clip();
-        ctx.globalAlpha = 0.42 * shine; ctx.drawImage(glow(treeColor), -0.9, S.rink.y - 0.18, 1.8, 0.36);
-        ctx.restore();
-        skaters(t, still, treeColor);
+        skaters(t, still, treeColor, true);
         page(); snow(t, true); return busy;
       }
       ctx.globalAlpha = 0.16;
